@@ -14,7 +14,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	logs, err := model.Query[models.AuditLog]().With("user", "study").OrderByDesc("id").Limit(500).Get(r)
+	logs, err := model.Query[models.AuditLog]().With("user", "study", "target_user").OrderByDesc("id").Limit(500).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}

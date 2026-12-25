@@ -40,6 +40,7 @@ laravel dev                     # http://localhost:8000
 
 On Windows, once `app/.env` and the `polysomnography-postgres` Docker container exist, run `start.cmd`
 (or double-click it). It starts the database, installs missing packages, migrates and runs the app.
+If the app is already running it is replaced, so run it again to pick up new code.
 Use `start.cmd -Port 8010` for another port.
 
 Seeded logins (password `password`): `admin@example.com`, `clinician@example.com`, `researcher@example.com`.

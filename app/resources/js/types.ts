@@ -68,6 +68,36 @@ export type MsltSummary = {
     group: 'sleepy_osa' | 'non_sleepy_osa' | null;
 };
 
+export type Account = {
+    id: number;
+    name: string;
+    email: string;
+    role: string;
+    job_title: string | null;
+    department: string | null;
+    suspended_at: string | null;
+    created_at: string;
+};
+
+export type Permission = { label: string; allowed: Record<string, boolean> };
+
+export type AuditEntry = {
+    id: number;
+    user_id: number | null;
+    action: string;
+    ip: string | null;
+    created_at: string;
+    user?: { name: string; role: string } | null;
+    study?: { subject_code: string } | null;
+    target_user?: { id: number; name: string } | null;
+};
+
+/** study.view.identified reads as "Study view identified". */
+export function auditAction(action: string) {
+    const words = action.replace(/[._]/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export type LinkedStudy = { id: number; subject_code: string; study_type: string; recorded_on: string };
 
 export type StudyLinks = {

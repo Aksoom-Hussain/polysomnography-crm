@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
+import Icon from './Icon';
 import { EVENT_COLORS, eventLabel } from './scoring';
+import { useThemeShown } from './theme';
 import type { ScoredEvent, Signal, Stage } from '../types';
 
 type Window = {
@@ -46,12 +48,17 @@ export default function SignalViewer({
     signals,
     duration,
     jump,
+    active,
+    onMove,
     scoring,
 }: {
     studyId: number;
     signals: Signal[];
     duration: number;
     jump?: { at: number };
+    /** False while the viewer is hidden: its keys must not stage epochs nobody can see. */
+    active: boolean;
+    onMove: (window: { from: number; seconds: number }) => void;
     scoring?: Scoring;
 }) {
     const channels = signals.map((s, i) => ({ ...s, index: i })).filter((s) => s.label !== 'EDF Annotations');
@@ -93,6 +100,8 @@ export default function SignalViewer({
         if (jump) setFrom(Math.min(Math.floor(jump.at / seconds) * seconds, last));
     }, [jump]);
 
+    useEffect(() => onMove({ from, seconds }), [from, seconds]);
+
     const stage = (s: Stage) => {
         if (!canStage || scoringEpoch == null) return;
         scoring!.onStage(scoringEpoch, s);
@@ -102,6 +111,7 @@ export default function SignalViewer({
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (
+                !active ||
                 e.target instanceof HTMLInputElement ||
                 e.target instanceof HTMLSelectElement ||
                 e.target instanceof HTMLTextAreaElement ||
@@ -126,37 +136,39 @@ export default function SignalViewer({
         setSelected((s) => (s.includes(index) ? s.filter((i) => i !== index) : [...s, index].sort((a, b) => a - b)));
 
     return (
-        <div className="grid grid-cols-[220px_1fr] gap-4">
-            <aside className="max-h-[70vh] overflow-y-auto rounded-lg border border-slate-200 bg-white p-3 text-xs">
-                <p className="mb-2 font-semibold text-slate-600">Channels</p>
+        <div className="grid gap-4 xl:grid-cols-[220px_minmax(0,1fr)]">
+            <aside className="card max-h-40 overflow-y-auto p-3 text-xs xl:max-h-[75vh]">
+                <h2 className="mb-2 text-sm font-semibold">Channels</h2>
                 {channels.map((c) => (
-                    <label key={c.index} className="flex items-center gap-2 py-0.5">
+                    <label key={c.index} className="flex items-center gap-2 rounded px-1 py-1 hover:bg-slate-50">
                         <input type="checkbox" checked={selected.includes(c.index)} onChange={() => toggle(c.index)} />
                         <span className="truncate">{c.label}</span>
-                        <span className="ml-auto text-slate-400">{c.sample_rate}Hz</span>
+                        <span className="ml-auto text-slate-500">{c.sample_rate}Hz</span>
                     </label>
                 ))}
             </aside>
-            <section className="rounded-lg border border-slate-200 bg-white p-3">
+            <section className="card p-3">
                 <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
                     <button
                         onClick={() => setFrom((f) => Math.max(0, f - seconds))}
-                        className="rounded border border-slate-300 px-2 py-1"
+                        aria-label="Previous epoch"
+                        className="btn px-2"
                     >
-                        ◀
+                        <Icon name="back" className="size-4" />
                     </button>
                     <button
                         onClick={() => setFrom((f) => Math.min(f + seconds, last))}
-                        className="rounded border border-slate-300 px-2 py-1"
+                        aria-label="Next epoch"
+                        className="btn px-2"
                     >
-                        ▶
+                        <Icon name="next" className="size-4" />
                     </button>
-                    <span>
-                        Epoch {epoch} / {epochs} · {clock(from)}
+                    <span className="tabular-nums">
+                        Epoch <strong>{epoch}</strong> of {epochs}, {clock(from)}
                     </span>
                     {current && (
                         <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${current.edited ? 'bg-violet-100 text-violet-800' : 'bg-slate-100 text-slate-700'}`}
+                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${current.edited ? 'bg-violet-100 text-violet-900' : 'bg-slate-100 text-slate-700'}`}
                             title={current.edited ? 'Stage set by a scorer' : 'Automatic stage'}
                         >
                             {current.stage === 'WAKE' ? 'W' : current.stage === 'REM' ? 'R' : current.stage}
@@ -169,7 +181,7 @@ export default function SignalViewer({
                                 <button
                                     key={s}
                                     onClick={() => stage(s)}
-                                    className={`rounded border px-2 py-0.5 text-xs ${current?.stage === s ? 'border-violet-500 bg-violet-50' : 'border-slate-300'}`}
+                                    className={`min-h-9 min-w-9 rounded-md border px-2 text-sm font-medium ${current?.stage === s ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-300 bg-surface hover:bg-violet-50'}`}
                                 >
                                     {label}
                                 </button>
@@ -183,7 +195,8 @@ export default function SignalViewer({
                         step={seconds}
                         value={from}
                         onChange={(e) => setFrom(Number(e.target.value))}
-                        className="min-w-24 grow"
+                        aria-label="Position in the recording"
+                        className="min-w-24 grow accent-brand-500"
                     />
                     <select
                         value={seconds}
@@ -192,7 +205,7 @@ export default function SignalViewer({
                             setSeconds(s);
                             setFrom((f) => Math.floor(f / s) * s);
                         }}
-                        className="rounded border border-slate-300 px-2 py-1"
+                        className="input"
                     >
                         {EPOCHS.map((s) => (
                             <option key={s} value={s}>
@@ -210,7 +223,7 @@ export default function SignalViewer({
                     </div>
                     {scoring && selected.length > 0 && <EventOverlay from={from} seconds={seconds} scoring={scoring} />}
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-slate-600">
                     ← → page epochs. Each trace is auto-scaled to its window.
                     {scoring?.editable &&
                         ' At 30 s: W/0, 1, 2, 3, R/5 stage the epoch and move on. Drag across the traces to add an event; click an event to delete it.'}
@@ -262,12 +275,15 @@ function EventOverlay({ from, seconds, scoring }: { from: number; seconds: numbe
                     style={{
                         left: pct(e.start),
                         width: `calc(${pct(e.start + e.duration)} - ${pct(e.start)})`,
-                        background: `${EVENT_COLORS[e.type] ?? '#64748b'}22`,
-                        borderColor: EVENT_COLORS[e.type] ?? '#64748b',
+                        background: `color-mix(in srgb, ${EVENT_COLORS[e.type] ?? 'var(--color-slate-500)'} 14%, transparent)`,
+                        borderColor: EVENT_COLORS[e.type] ?? 'var(--color-slate-500)',
                         top: 0,
                     }}
                 >
-                    <span className="block truncate px-0.5" style={{ color: EVENT_COLORS[e.type] ?? '#334155' }}>
+                    <span
+                        className="block truncate px-0.5"
+                        style={{ color: EVENT_COLORS[e.type] ?? 'var(--color-slate-700)' }}
+                    >
                         {e.type.replace('_', ' ')}
                         {e.pending ? ' *' : ''}
                     </span>
@@ -288,11 +304,20 @@ function EventOverlay({ from, seconds, scoring }: { from: number; seconds: numbe
 
 function Trace({ window: w, label }: { window?: Window; label: string }) {
     const canvas = useRef<HTMLCanvasElement>(null);
+    const [size, setWidth] = useState(0);
+    const theme = useThemeShown();
+
+    // The canvas has no size while its tab is hidden, and a stretched one blurs, so redraw whenever it resizes.
+    useEffect(() => {
+        const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+        observer.observe(canvas.current!);
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         const el = canvas.current;
         const ctx = el?.getContext('2d');
-        if (!el || !ctx) return;
+        if (!el || !ctx || el.clientWidth === 0) return;
 
         const ratio = globalThis.devicePixelRatio || 1;
         el.width = el.clientWidth * ratio;
@@ -308,7 +333,7 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
         const height = el.clientHeight - 4;
         const y = (v: number) => 2 + height - ((v - lo) / span) * height;
 
-        ctx.strokeStyle = '#1e3a8a';
+        ctx.strokeStyle = getComputedStyle(el).color;
         ctx.lineWidth = 1;
         ctx.beginPath();
         w.min.forEach((min, i) => {
@@ -318,19 +343,19 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
             if (i + 1 < w.min!.length) ctx.lineTo(((i + 1) / w.min!.length) * width, y(w.min![i + 1]));
         });
         ctx.stroke();
-    }, [w]);
+    }, [w, size, theme]);
 
     return (
         <div className="flex items-center gap-2 py-1">
             <div className="w-32 shrink-0 text-xs">
                 <p className="truncate font-medium">{label}</p>
                 {w?.min && w.min.length > 0 && (
-                    <p className="text-slate-400">
+                    <p className="text-slate-500">
                         {fmt(Math.min(...w.min))}…{fmt(Math.max(...w.max!))} {w.unit}
                     </p>
                 )}
             </div>
-            <canvas ref={canvas} className="h-16 w-full" />
+            <canvas ref={canvas} className="h-16 w-full min-w-0 text-trace" />
         </div>
     );
 }

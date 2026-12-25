@@ -1,5 +1,6 @@
 # Starts PSG Manager on Windows: database, web server, queue worker and Vite.
-# Safe to run every time; it only installs what is missing. Press Ctrl+C to stop.
+# Safe to run every time: it replaces a copy that is already running and only installs
+# what is missing. Press Ctrl+C to stop.
 param(
     [int]$Port = 8000,
     [switch]$NoBrowser
@@ -12,12 +13,56 @@ $url = "http://localhost:$Port"
 
 function Write-Step($text) { Write-Host "==> $text" -ForegroundColor Cyan }
 function Exit-WithError($text) { Write-Host "ERROR: $text" -ForegroundColor Red; exit 1 }
+function Test-Contains($text, $part) { return "$text".IndexOf($part, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
 function Test-Docker { cmd /c 'docker info >nul 2>&1'; return $LASTEXITCODE -eq 0 }
 
-if (Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue) {
-    Write-Host "Port $Port is already in use, so the app is probably running: $url" -ForegroundColor Yellow
-    if (-not $NoBrowser) { Start-Process $url }
-    exit 0
+# The topmost "npm run dev" process of each copy running from this folder. Stopping that one stops its server,
+# queue worker and Vite together.
+function Get-RunningCopy {
+    $all = @{}
+    Get-CimInstance Win32_Process | ForEach-Object { $all[[int]$_.ProcessId] = $_ }
+    $roots = foreach ($process in $all.Values) {
+        $isServer = Test-Contains $process.ExecutablePath "$app\storage\framework\air"
+        $isRunner = (Test-Contains $process.CommandLine "$app\node_modules\") -and (Test-Contains $process.CommandLine 'concurrently')
+        if (-not ($isServer -or $isRunner)) { continue }
+        $root = $process
+        $current = $process
+        while ($true) {
+            $parent = $all[[int]$current.ParentProcessId]
+            # Windows reuses process ids, so a "parent" younger than its child is an unrelated program.
+            if (-not $parent -or $parent.CreationDate -gt $current.CreationDate) { break }
+            # Only npm itself, not a shell or terminal that happens to have launched it.
+            if ($parent.Name -in 'node.exe', 'cmd.exe' -and "$($parent.CommandLine)" -match 'npm(-cli\.js|\.cmd)"*\s+run dev"*\s*$') { $root = $parent }
+            $current = $parent
+        }
+        [int]$root.ProcessId
+    }
+    return @($roots | Sort-Object -Unique)
+}
+
+$running = Get-RunningCopy
+if ($running.Count -gt 0) {
+    $analysis = Get-CimInstance Win32_Process | Where-Object { Test-Contains $_.CommandLine "$app\analysis\analyze.py" }
+    if ($analysis) {
+        Write-Host 'A sleep analysis is running. Restarting now stops it, and you would have to run it again.' -ForegroundColor Yellow
+        if ((Read-Host 'Restart anyway? (y/N)') -notmatch '^y') {
+            Write-Host "Left the running app alone: $url"
+            exit 0
+        }
+    }
+    Write-Step 'Stopping the copy that is already running'
+    foreach ($id in $running) { cmd /c "taskkill /T /F /PID $id >nul 2>&1" }
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-RunningCopy).Count -gt 0) {
+        if ((Get-Date) -gt $deadline) { Exit-WithError 'The running copy could not be stopped. Close its window and try again.' }
+        Start-Sleep -Milliseconds 500
+    }
+}
+
+$listener = Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($listener) {
+    $name = (Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue).ProcessName
+    Exit-WithError "Port $Port is used by another program ($name). Close it, or run: start.cmd -Port 8010"
 }
 
 Write-Step 'Checking tools'

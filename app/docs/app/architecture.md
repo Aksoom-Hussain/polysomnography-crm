@@ -27,6 +27,15 @@ frontend and a Python analysis script called as a subprocess.
 | `tests/feature/` | HTTP feature tests (`tests.New(t)`) |
 | `docs/` | This knowledge base |
 
+## Interface
+
+- Every signed-in page uses `layouts/AppLayout.tsx` (navigation, toast) and starts with `PageHeader` from `components/ui.tsx`, which also holds badges, yes/no cells, empty states and the identity strip. Icons are in `components/Icon.tsx`.
+- Colours and the shared classes `btn`, `btn-primary`, `input`, `card`, `link`, `data-table` and `entry` are in `resources/css/app.css`. One primary button per form or header. Violet is kept for manual scoring, amber for patient identity and warnings.
+- `entry` marks data entry inside the report; it never prints.
+- Dark mode redefines the colour tokens in `app.css`; there are no `dark:` classes. Use `bg-surface` (not `bg-white`), `bg-canvas`, `text-brand-ink` for blue text and `var(--event-*)` for event colours. `slate-50` is always the faintest step and `slate-900` the text. Print is always light.
+- `components/theme.ts` holds the choice (light, dark or the device's), kept per browser in `localStorage`; the inline script in `views/app.html` applies it before the first paint. Canvases redraw through `useThemeShown`.
+- The study page has three tabs: Results, Signals and scoring, Settings and release. The signal viewer stays mounted when hidden and takes `active`, so its keys cannot stage an epoch nobody sees.
+
 ## Request flow
 
 1. Route in `routes/web.go` calls a handler, e.g. `studyreports.Show`.

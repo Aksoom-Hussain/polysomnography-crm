@@ -1,21 +1,19 @@
-interface Props {
-    error: {
-        status: number;
-        message: string;
-    };
-}
+import { Head } from '@inertiajs/react';
 
-export default function Error({ error }: Props) {
+import { Brand } from '../components/ui';
+
+export default function Error({ error }: { error: { status: number; message: string } }) {
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
+        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-canvas px-6 text-center text-slate-900">
+            <Head title={error.message} />
+            <Brand />
+            <div>
+                <p className="text-5xl font-semibold tracking-tight">{error.status}</p>
+                <h1 className="mt-2 text-slate-600">{error.message}</h1>
             </div>
-        </>
+            <a href="/dashboard" className="btn">
+                Go to the dashboard
+            </a>
+        </main>
     );
 }

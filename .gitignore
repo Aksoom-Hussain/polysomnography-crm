@@ -3,3 +3,4 @@
 *.PDF
 *.pdf
 .DS_Store
+/sample/

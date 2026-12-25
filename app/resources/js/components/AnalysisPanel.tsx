@@ -4,17 +4,21 @@ import { minutes, type Analysis, type Microstructure, type ScoredEvent, type Sta
 
 const ROWS: Stage[] = ['WAKE', 'REM', 'N1', 'N2', 'N3'];
 const EVENT_TRACKS: { label: string; types: ScoredEvent['type'][]; color: string }[] = [
-    { label: 'Apnea', types: ['obstructive_apnea', 'central_apnea', 'mixed_apnea', 'apnea'], color: '#b91c1c' },
-    { label: 'Hypopnea', types: ['hypopnea'], color: '#f97316' },
-    { label: 'Desat ≥3%', types: ['desaturation'], color: '#7c3aed' },
-    { label: 'Arousal', types: ['arousal'], color: '#0891b2' },
-    { label: 'PLM', types: ['plm'], color: '#059669' },
-    { label: 'HR', types: ['tachycardia', 'bradycardia'], color: '#be185d' },
+    {
+        label: 'Apnea',
+        types: ['obstructive_apnea', 'central_apnea', 'mixed_apnea', 'apnea'],
+        color: 'var(--event-red)',
+    },
+    { label: 'Hypopnea', types: ['hypopnea'], color: 'var(--event-orange)' },
+    { label: 'Desat ≥3%', types: ['desaturation'], color: 'var(--event-violet)' },
+    { label: 'Arousal', types: ['arousal'], color: 'var(--event-cyan)' },
+    { label: 'PLM', types: ['plm'], color: 'var(--event-green)' },
+    { label: 'HR', types: ['tachycardia', 'bradycardia'], color: 'var(--event-pink)' },
 ];
 const SEVERITY: Record<string, string> = {
     normal: 'bg-emerald-100 text-emerald-800',
-    mild: 'bg-yellow-100 text-yellow-800',
-    moderate: 'bg-orange-100 text-orange-800',
+    mild: 'bg-yellow-100 text-yellow-900',
+    moderate: 'bg-orange-100 text-orange-900',
     severe: 'bg-red-100 text-red-800',
 };
 
@@ -22,10 +26,13 @@ export function Hypnogram({
     analysis,
     onSelect,
     edited,
+    window: shown,
 }: {
     analysis: Analysis;
     onSelect?: (seconds: number) => void;
     edited?: Set<number>;
+    /** The stretch open in the signal viewer. */
+    window?: { from: number; seconds: number };
 }) {
     const { hypnogram, epoch_seconds: epoch, events, lights } = analysis;
     const total = hypnogram.length * epoch;
@@ -72,7 +79,14 @@ export function Hypnogram({
                 onClick={click}
             >
                 {ROWS.map((r, i) => (
-                    <rect key={r} x={0} y={i * rowH} width={1000} height={rowH} fill={i % 2 ? '#f8fafc' : '#fff'} />
+                    <rect
+                        key={r}
+                        x={0}
+                        y={i * rowH}
+                        width={1000}
+                        height={rowH}
+                        fill={i % 2 ? 'var(--color-slate-50)' : 'var(--color-surface)'}
+                    />
                 ))}
                 {hypnogram.map((stage, i) =>
                     stage === 'REM' ? (
@@ -82,19 +96,39 @@ export function Hypnogram({
                             y={rowH}
                             width={x(epoch)}
                             height={rowH}
-                            fill="#dc2626"
+                            fill="var(--event-red)"
                             opacity={0.35}
                         />
                     ) : null,
                 )}
                 {[...(edited ?? analysis.scoring?.edited_epochs ?? [])].map((i) => (
-                    <rect key={`ed${i}`} x={x(i * epoch)} y={0} width={Math.max(x(epoch), 1)} height={3} fill="#7c3aed">
+                    <rect
+                        key={`ed${i}`}
+                        x={x(i * epoch)}
+                        y={0}
+                        width={Math.max(x(epoch), 1)}
+                        height={3}
+                        fill="var(--event-violet)"
+                    >
                         <title>Epoch {i + 1} staged by a scorer</title>
                     </rect>
                 ))}
-                <path d={path} fill="none" stroke="#0f172a" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+                <path
+                    d={path}
+                    fill="none"
+                    stroke="var(--color-slate-900)"
+                    strokeWidth={1.2}
+                    vectorEffect="non-scaling-stroke"
+                />
                 {lights.out > 0 && (
-                    <rect x={0} y={0} width={x(lights.out)} height={full} fill="#94a3b8" opacity={0.35} />
+                    <rect
+                        x={0}
+                        y={0}
+                        width={x(lights.out)}
+                        height={full}
+                        fill="var(--color-slate-400)"
+                        opacity={0.35}
+                    />
                 )}
                 {lights.on < total && (
                     <rect
@@ -102,8 +136,18 @@ export function Hypnogram({
                         y={0}
                         width={x(total - lights.on)}
                         height={full}
-                        fill="#94a3b8"
+                        fill="var(--color-slate-400)"
                         opacity={0.35}
+                    />
+                )}
+                {shown && (
+                    <rect
+                        x={x(shown.from)}
+                        y={0}
+                        width={Math.max(x(shown.seconds), 3)}
+                        height={full}
+                        fill="var(--color-brand-500)"
+                        opacity={0.6}
                     />
                 )}
                 {tracks.map((t, ti) =>
@@ -124,7 +168,7 @@ export function Hypnogram({
                 )}
             </svg>
             <div />
-            <div className="flex justify-between text-slate-400">
+            <div className="flex justify-between text-slate-500">
                 {Array.from({ length: Math.floor(total / 3600) + 1 }, (_, h) => (
                     <span key={h}>{h}h</span>
                 ))}
@@ -165,7 +209,9 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                         value={perHour(resp.ahi)}
                         badge={
                             resp.severity && (
-                                <span className={`rounded px-1.5 text-xs ${SEVERITY[resp.severity]}`}>
+                                <span
+                                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${SEVERITY[resp.severity]}`}
+                                >
                                     {resp.severity}
                                 </span>
                             )
@@ -181,7 +227,7 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                 {plm && <Metric label="PLMS index" value={perHour(plm.plmi)} />}
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className="gap-4 md:columns-2 xl:columns-3 print:columns-2">
                 <Table
                     title="Sleep architecture"
                     rule="II.1.B"
@@ -227,7 +273,7 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                         ]}
                     />
                 ) : (
-                    <p className="rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-500">
+                    <p className="card mb-4 break-inside-avoid p-3 text-sm text-slate-600">
                         No airflow channel in this recording, so respiratory events were not scored.
                     </p>
                 )}
@@ -385,7 +431,7 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                     />
                 )}
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-slate-600">
                 Automatic scoring: {analysis.engine}, staging on {analysis.channels.eeg}
                 {analysis.channels.eog ? ` / ${analysis.channels.eog}` : ''}
                 {analysis.channels.emg ? ` / ${analysis.channels.emg}` : ''}. Rules from {analysis.manual}:{' '}
@@ -400,9 +446,9 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
 
 function Metric({ label, value, badge }: { label: string; value: string; badge?: ReactNode }) {
     return (
-        <div className="rounded-lg border border-slate-200 bg-white px-3 py-2">
-            <p className="text-xs text-slate-500">{label}</p>
-            <p className="flex items-center gap-2 text-lg font-semibold">
+        <div className="card px-3 py-2">
+            <p className="text-xs text-slate-600">{label}</p>
+            <p className="flex flex-wrap items-center gap-x-2 text-xl font-semibold">
                 {value} {badge}
             </p>
         </div>
@@ -466,16 +512,16 @@ function Table({
     foot?: [string, string][];
 }) {
     return (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white text-sm break-inside-avoid">
-            <p className="flex bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">
+        <div className="card mb-4 break-inside-avoid overflow-hidden text-sm">
+            <h3 className="flex items-baseline gap-2 px-3 pt-2.5 pb-1 text-sm font-semibold">
                 {title}
-                {rule && <span className="ml-auto font-normal text-slate-400">AASM {rule}</span>}
-            </p>
+                {rule && <span className="ml-auto text-xs font-normal text-slate-500">AASM {rule}</span>}
+            </h3>
             <table className="w-full">
-                <thead className="text-left text-xs text-slate-500">
+                <thead className="text-left text-xs text-slate-600">
                     <tr>
                         {head.map((h) => (
-                            <th key={h} className="px-2 py-1 font-medium">
+                            <th key={h} className="px-3 py-1 font-medium">
                                 {h}
                             </th>
                         ))}
@@ -485,7 +531,7 @@ function Table({
                     {rows.map((r, i) => (
                         <tr key={i} className="border-t border-slate-100">
                             {r.map((c, j) => (
-                                <td key={j} className="px-2 py-1">
+                                <td key={j} className="px-3 py-1 tabular-nums">
                                     {c ?? '—'}
                                 </td>
                             ))}
@@ -493,8 +539,8 @@ function Table({
                     ))}
                     {foot.map(([k, v]) => (
                         <tr key={k} className="border-t border-slate-100 text-slate-600">
-                            <td className="px-2 py-1">{k}</td>
-                            <td className="px-2 py-1" colSpan={head.length - 1}>
+                            <td className="px-3 py-1">{k}</td>
+                            <td className="px-3 py-1" colSpan={head.length - 1}>
                                 {v}
                             </td>
                         </tr>

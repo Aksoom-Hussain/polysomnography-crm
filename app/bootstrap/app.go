@@ -39,6 +39,7 @@ func Options() laravel.Options {
 			})
 		},
 		Views: resources.Views,
+		Users: []laravel.UserProvider{laravel.Users[models.User](models.ActiveUsers{})},
 
 		Drivers:    []db.Driver{postgres.Driver},
 		Migrations: migrations.All,
@@ -60,7 +61,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		"status": r.Session().Get("status"),
 	}
 	if user := models.CurrentUser(r); user != nil {
-		props["auth"] = inertia.Props{"name": user.Name, "role": user.Role}
+		props["auth"] = inertia.Props{"name": user.Name, "role": user.Role, "sees_identity": user.SeesIdentity()}
 	}
 
 	return props, nil

@@ -7,7 +7,8 @@ questionnaires, MSLT naps, attachments and the audit trail.
 
 ## users
 
-`id, name, email, password, role (admin | clinician | researcher), timestamps`.
+`id, name, email, password, role (admin | clinician | researcher), job_title,
+department, suspended_at, timestamps`. Accounts are suspended, never deleted.
 `SeesIdentity()` is true for admin and clinician.
 
 ## patients
@@ -78,6 +79,6 @@ private disk. Admin and clinician only, because scans carry the patient name.
 
 ## audit_logs
 
-`user_id, study_id, action, ip, created_at`. Append-only (enforced by the
-database). Written for login, logout, every study view, export, consent change,
-de-identification, edit and record save.
+`user_id, study_id, target_user_id, action, ip, created_at`. Append-only (enforced by the
+database). `target_user_id` is the account an account change was made to. Written for login, logout, every study view, export, consent change,
+de-identification, edit, record save, and profile, password, role and suspension change.

@@ -34,22 +34,22 @@ export default function StudySettings({
     };
 
     return (
-        <form
-            onSubmit={submit}
-            className="mb-4 flex flex-wrap items-end gap-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm"
-        >
-            <p className="w-full text-xs text-slate-500">
-                Scoring settings · recording starts {settings.recording_start || '—'}
-                {settings.age != null ? ` · patient ${settings.age} y at study` : ' · age unknown'}
-                {' · '}lights out/on set TRT, sleep latency and WASO (AASM II.1.B); leave blank to use the whole
-                recording
-            </p>
+        <form onSubmit={submit} className="card flex flex-wrap items-end gap-4 p-4 text-sm">
+            <div className="w-full">
+                <h2 className="font-semibold">Scoring settings</h2>
+                <p className="mt-0.5 max-w-3xl text-slate-600">
+                    Recording starts at {settings.recording_start || '—'},{' '}
+                    {settings.age != null ? `patient aged ${settings.age} at the study` : 'age unknown'}. Lights out and
+                    on set time in bed, sleep latency and WASO (AASM II.1.B); leave them blank to use the whole
+                    recording. Saving re-scores a study that is already analysed.
+                </p>
+            </div>
             <Field label="Lights out" error={form.errors.lights_out}>
                 <input
                     type="time"
                     value={form.data.lights_out}
                     onChange={(e) => form.setData('lights_out', e.target.value)}
-                    className="rounded border border-slate-300 px-2 py-1"
+                    className="input"
                 />
             </Field>
             <Field label="Lights on" error={form.errors.lights_on}>
@@ -57,14 +57,14 @@ export default function StudySettings({
                     type="time"
                     value={form.data.lights_on}
                     onChange={(e) => form.setData('lights_on', e.target.value)}
-                    className="rounded border border-slate-300 px-2 py-1"
+                    className="input"
                 />
             </Field>
             <Field label="Study type" error={form.errors.study_type}>
                 <select
                     value={form.data.study_type}
                     onChange={(e) => form.setData('study_type', e.target.value)}
-                    className="rounded border border-slate-300 px-2 py-1"
+                    className="input"
                 >
                     {studyTypes.map((t) => (
                         <option key={t} value={t}>
@@ -73,7 +73,7 @@ export default function StudySettings({
                     ))}
                 </select>
             </Field>
-            <label className="flex items-center gap-2 pb-1.5">
+            <label className="flex min-h-9 items-center gap-2">
                 <input
                     type="checkbox"
                     checked={form.data.supplemental_o2}
@@ -81,11 +81,7 @@ export default function StudySettings({
                 />
                 Supplemental O₂
             </label>
-            <button
-                type="submit"
-                disabled={form.processing || !form.isDirty}
-                className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-40"
-            >
+            <button type="submit" disabled={form.processing || !form.isDirty} className="btn btn-primary">
                 Save settings
             </button>
         </form>
@@ -95,7 +91,7 @@ export default function StudySettings({
 function Field({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
     return (
         <label className="flex flex-col gap-1">
-            <span className="text-xs text-slate-500">{label}</span>
+            <span className="text-xs text-slate-600">{label}</span>
             {children}
             {error && <span className="text-xs text-red-600">{error}</span>}
         </label>

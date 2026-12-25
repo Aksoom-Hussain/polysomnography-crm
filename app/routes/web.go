@@ -12,10 +12,13 @@ import (
 	"app/handlers/auditlogs"
 	"app/handlers/comparisons"
 	"app/handlers/consents"
+	"app/handlers/dashboards"
 	"app/handlers/deidentifications"
 	"app/handlers/msltnaps"
 	"app/handlers/overnightlinks"
+	"app/handlers/passwords"
 	"app/handlers/patients"
+	"app/handlers/profiles"
 	"app/handlers/questionnaires"
 	"app/handlers/scoringedits"
 	"app/handlers/sessions"
@@ -28,7 +31,9 @@ import (
 	"app/handlers/studypatients"
 	"app/handlers/studyreports"
 	"app/handlers/studysignals"
+	"app/handlers/suspensions"
 	"app/handlers/thesisexports"
+	"app/handlers/userpasswords"
 	"app/handlers/users"
 )
 
@@ -39,14 +44,19 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
-		route.Redirect("/", "/studies")
+		route.Redirect("/", "/dashboard")
 		route.Post("/logout", sessions.Destroy).Name("logout")
+		route.Get("/dashboard", dashboards.Show).Name("dashboard")
+
+		route.Get("/profile", profiles.Show)
+		route.Put("/profile", profiles.Update)
+		route.Put("/profile/password", passwords.Update)
 
 		route.Get("/patients", patients.Index)
 		route.Get("/patients/{patient}", patients.Show)
 		route.Get("/comparison", comparisons.Index)
 
-		route.Get("/studies", studies.Index).Name("dashboard")
+		route.Get("/studies", studies.Index)
 		// A night at 512 Hz is about 500 MB, and a patient has two or more recordings.
 		route.Post("/studies", studies.Store).Limits(web.Limits{Uploads: 8 << 30}).Timeout(time.Hour)
 		route.Get("/exports/thesis", thesisexports.Show)
@@ -73,6 +83,11 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/users", users.Index)
 		route.Post("/users", users.Store)
+		route.Get("/users/{user}/edit", users.Edit)
+		route.Put("/users/{user}", users.Update)
+		route.Put("/users/{user}/password", userpasswords.Update)
+		route.Post("/users/{user}/suspension", suspensions.Store)
+		route.Delete("/users/{user}/suspension", suspensions.Destroy)
 		route.Get("/audit", auditlogs.Index)
 	})
 

@@ -52,7 +52,7 @@ export function NewEventForm({
                     autoFocus
                     value={type}
                     onChange={(e) => setType(e.target.value as ScoredEvent['type'])}
-                    className="rounded border border-slate-300 bg-white px-2 py-1"
+                    className="input"
                 >
                     {EDITABLE.map((t) => (
                         <option key={t} value={t}>
@@ -71,19 +71,19 @@ export function NewEventForm({
                         step={0.5}
                         value={drop}
                         onChange={(e) => setDrop(e.target.value)}
-                        className="w-28 rounded border border-slate-300 bg-white px-2 py-1"
+                        className="w-28 input"
                     />
                 </label>
             )}
             {type === 'hypopnea' && (
-                <p className="max-w-xs text-xs text-slate-500">
+                <p className="max-w-xs text-xs text-slate-600">
                     A scored hypopnea counts as meeting rule 1A (≥3% desaturation or an arousal, VIII.1.D.1A).
                 </p>
             )}
-            <button type="submit" className="rounded bg-violet-700 px-3 py-1.5 text-white">
+            <button type="submit" className="btn btn-scorer">
                 Add event
             </button>
-            <button type="button" onClick={onCancel} className="rounded border border-slate-300 px-3 py-1.5">
+            <button type="button" onClick={onCancel} className="btn">
                 Cancel
             </button>
         </form>
@@ -103,19 +103,15 @@ export function PendingChanges({ edits, recalculating }: { edits: PendingEdits; 
     const epochs = Object.entries(edits.epochs).map(([e, s]) => [Number(e), s] as const);
 
     return (
-        <div className="rounded-lg border border-violet-300 bg-white px-4 py-3 text-sm">
+        <div className="rounded-lg border border-violet-300 bg-surface px-4 py-3 text-sm">
             <div className="mb-2 flex items-center gap-2">
                 <p className="font-semibold">
                     {edits.count} unsaved scoring change{edits.count === 1 ? '' : 's'}
                 </p>
-                <button
-                    onClick={() => edits.save()}
-                    disabled={edits.saving}
-                    className="ml-auto rounded bg-violet-700 px-3 py-1.5 text-white disabled:opacity-50"
-                >
+                <button onClick={() => edits.save()} disabled={edits.saving} className="ml-auto btn btn-scorer">
                     Save and recalculate
                 </button>
-                <button onClick={edits.discard} className="rounded border border-slate-300 px-3 py-1.5">
+                <button onClick={edits.discard} className="btn">
                     Discard
                 </button>
             </div>
@@ -145,7 +141,7 @@ function Change({ children, onUndo }: { children: React.ReactNode; onUndo: () =>
     return (
         <li className="flex items-center gap-2">
             <span>{children}</span>
-            <button onClick={onUndo} className="text-violet-700 hover:underline">
+            <button onClick={onUndo} className="font-medium text-violet-900 hover:underline">
                 undo
             </button>
         </li>
@@ -164,8 +160,8 @@ export function ScoringHistory({
     canEdit: boolean;
 }) {
     return (
-        <details className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm">
-            <summary className="cursor-pointer text-slate-600">
+        <details className="card px-4 py-3 text-sm">
+            <summary className="text-slate-700">
                 Scoring history:{' '}
                 {summary.edits === 0
                     ? 'automatic score, not edited'
@@ -203,7 +199,7 @@ export function ScoringHistory({
                         )
                             edits.save(true);
                     }}
-                    className="mt-2 rounded border border-red-300 px-3 py-1 text-xs text-red-700"
+                    className="mt-2 btn btn-danger"
                 >
                     Reset to automatic score
                 </button>
