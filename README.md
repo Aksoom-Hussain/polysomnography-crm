@@ -1,0 +1,60 @@
+# Polysomnography CRM (PSG Manager)
+
+Study manager for overnight polysomnography (PSG) and daytime MSLT/MWT
+recordings, built for an MD thesis comparing sleepy and non-sleepy obstructive
+sleep apnea (OSA) by MSLT. It imports EDF/EDF+ files, scores them against the
+AASM Scoring Manual v3, lets clinicians review and correct the scoring, collects
+the thesis covariates, and exports one de-identified row per subject.
+
+## What it does
+
+- **Import and privacy**: EDF files stored under random subject codes; patient identity encrypted at rest; de-identified copies for researchers; append-only audit log.
+- **Automatic scoring**: sleep staging (YASA), respiratory events (AHI, AHI 4%), oximetry (ODI, nadir), arousals, cardiac events, periodic limb movements.
+- **Sleep microstructure**: N2/N3 spindles (slow and fast) and slow waves, slow-wave–spindle coupling, absolute and relative power, slow-wave decline across the night, with arousal time left out.
+- **Review**: signal viewer, hypnogram, epoch and event editing with full history.
+- **Report**: printable PSG report with body measurements, STOP-Bang/ESS/FSS scores, blood results, scanned forms and MSLT naps.
+- **Thesis export**: CSV of every endpoint per subject, no identifying data.
+
+## Roles
+
+| Role | Can |
+| --- | --- |
+| admin | everything, plus users, de-identification and audit log |
+| clinician | see identity, score, enter records, record consent |
+| researcher | read consented, de-identified studies and the thesis export |
+
+## Quick start
+
+```sh
+cd app
+cp .env.example .env            # set DB credentials and APP_KEY
+createdb -h 127.0.0.1 -U postgres polysomnography
+laravel migrate --seed
+python3 -m venv analysis/.venv && analysis/.venv/bin/pip install -r analysis/requirements.txt
+npm install
+laravel studies:import /path/to/recording.edf
+laravel dev                     # http://localhost:8000
+```
+
+Seeded logins (password `password`): `admin@example.com`, `clinician@example.com`, `researcher@example.com`.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `app/` | The application (Go backend, React frontend, Python analysis) |
+| `app/docs/app/` | How the application works: architecture, data model, routes, analysis, workflows |
+| `app/docs/aasm/` | AASM Scoring Manual v3 knowledge base and `aasm-v3.json` rule parameters |
+| `app/docs/thesis/` | Thesis protocol, endpoints, questionnaire scoring and licences |
+| `AGENTS.md` | Guide for coding agents working in this repository |
+
+Recordings (`*.edf`) and the AASM manual PDF are git-ignored and must never be committed.
+
+## Tests
+
+```sh
+cd app
+go test ./...
+analysis/.venv/bin/python analysis/test_analyze.py
+npm run types:check && npm run check
+```
