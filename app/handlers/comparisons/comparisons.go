@@ -1,0 +1,39 @@
+package comparisons
+
+import (
+	"slices"
+
+	"go.laravel.com/inertia"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/models"
+)
+
+type Query struct {
+	GroupBy string `json:"group_by"`
+}
+
+func Index(r *web.Request) *web.Response {
+	query, err := r.Query[Query]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	i := max(0, slices.IndexFunc(actions.Groupings, func(g actions.Grouping) bool { return g.Key == query.GroupBy }))
+	grouping := actions.Groupings[i]
+
+	comparison, err := actions.Compare(r, models.CurrentUser(r), grouping)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := actions.Audit(r, "comparison.view", nil); err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Comparison/Index", inertia.Props{
+		"groupBy":    grouping.Key,
+		"groupings":  actions.Groupings,
+		"metrics":    actions.Metrics,
+		"comparison": comparison,
+	})
+}

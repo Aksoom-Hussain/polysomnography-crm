@@ -7,7 +7,11 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | --- | --- | --- | --- |
 | GET/POST | /login | sessions.Create / Store | guests |
 | POST | /logout | sessions.Destroy | any user |
+| GET | /patients | patients.Index | all; researchers see patients with a research-ready study, by code only |
+| GET | /patients/{patient} | patients.Show | same; researchers get only the research-ready recordings, else 404 |
+| GET | /comparison?group_by= | comparisons.Index | all; same cohort rule as the thesis export |
 | GET | /studies | studies.Index | all; researchers see only consented, de-identified studies |
+| POST | /studies | studies.Store | admin, clinician; EDF upload (up to 8 GB a request), files each under its patient and queues analysis |
 | GET | /exports/thesis | thesisexports.Show | all; researchers only research-ready rows |
 | GET | /studies/{study} | studies.Show | viewers of the study |
 | PUT | /studies/{study} | studies.Update | admin, clinician (lights, study type, O2) |
@@ -18,6 +22,7 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | GET | /studies/{study}/report | studyreports.Show | viewers; identity, attachments, STOP-Bang prefill and links only for admin/clinician |
 | PUT | /studies/{study}/biomarkers | studybiomarkers.Update | admin, clinician |
 | PUT | /studies/{study}/measurements | studymeasurements.Update | admin, clinician |
+| PUT | /studies/{study}/patient | studypatients.Update | admin, clinician; move to another patient, or null for a new profile |
 | PUT | /studies/{study}/overnight-study | overnightlinks.Update | admin, clinician; MSLT/MWT studies only, same patient |
 | POST | /studies/{study}/questionnaires | questionnaires.Store | admin, clinician |
 | POST, DELETE | /studies/{study}/mslt-naps[/{nap}] | msltnaps.Store / Destroy | admin, clinician |
@@ -31,6 +36,8 @@ it. Researchers get 404 (not 403) for studies they may not see.
 ## Policies (`models/study.go`)
 
 - `ViewStudy`: admin/clinician always; researcher only if `IsResearchReady()` (consent and de-identified copy), else 404.
+- `ViewPatient`: admin/clinician always; researcher only with at least one research-ready study, else 404.
+- `ImportStudies`: admin/clinician.
 - `EditStudy`, `AnalyzeStudy`, `RecordConsent`: admin/clinician.
 - `DeidentifyStudy`: admin.
 - `ExportStudy`: needs a de-identified copy; researcher also needs research-ready.
@@ -40,5 +47,5 @@ it. Researchers get 404 (not 403) for studies they may not see.
 
 - Identity is decrypted only for `SeesIdentity()` users and never put in researcher props.
 - Raw recordings are never downloadable.
-- Age and sex reach researchers only as thesis export columns (no birthdate, no dates).
+- Age and sex reach researchers only as values in the thesis export, the comparison and the profile results (no birthdate, no dates).
 - ESS and FSS are paper-only under their licences: the UI takes item scores by number, never shows question text.

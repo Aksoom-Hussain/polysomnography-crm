@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions"
 	"app/models"
 	"app/tests"
 )
@@ -28,6 +29,9 @@ func TestMSLTStudyLinksToTheSamePatientsOvernightStudy(t *testing.T) {
 		if err := model.Update(client.Context(), s, values); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := actions.AssignPatient(client.Context(), &other); err != nil {
+		t.Fatal(err)
 	}
 	url := "/studies/" + itoa(mslt.ID) + "/overnight-study"
 

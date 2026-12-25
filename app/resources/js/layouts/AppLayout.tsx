@@ -19,8 +19,14 @@ export default function AppLayout({ title, children }: { title: string; children
                     <Link href="/studies" className="font-semibold">
                         {name}
                     </Link>
+                    <Link href="/patients" className="text-slate-600 hover:text-slate-900">
+                        Patients
+                    </Link>
                     <Link href="/studies" className="text-slate-600 hover:text-slate-900">
                         Studies
+                    </Link>
+                    <Link href="/comparison" className="text-slate-600 hover:text-slate-900">
+                        Compare
                     </Link>
                     {auth?.role === 'admin' && (
                         <>

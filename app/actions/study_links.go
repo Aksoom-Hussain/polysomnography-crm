@@ -37,10 +37,13 @@ func StudyLinks(ctx context.Context, study *models.Study) (map[string]any, error
 	return out, nil
 }
 
-// OvernightCandidates are the patient's overnight studies. Patient fields are encrypted, so matching happens here.
-// ponytail: decrypts every overnight study; add a patient key column if the study count reaches the thousands.
+// OvernightCandidates are the patient's overnight studies.
 func OvernightCandidates(ctx context.Context, study *models.Study) ([]models.LinkedStudy, error) {
+	if study.PatientID == nil {
+		return []models.LinkedStudy{}, nil
+	}
 	overnight, err := model.Query[models.Study]().
+		WhereEq("patient_id", study.PatientID).
 		WhereNotIn("study_type", models.NapStudyTypes).
 		WhereNe("id", study.ID).
 		OrderByDesc("id").
@@ -49,11 +52,9 @@ func OvernightCandidates(ctx context.Context, study *models.Study) ([]models.Lin
 		return nil, err
 	}
 
-	out := []models.LinkedStudy{}
+	out := make([]models.LinkedStudy, len(overnight))
 	for i := range overnight {
-		if overnight[i].SamePatient(study) {
-			out = append(out, overnight[i].Linked())
-		}
+		out[i] = overnight[i].Linked()
 	}
 
 	return out, nil

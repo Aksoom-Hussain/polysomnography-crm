@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"go.laravel.com/auth"
@@ -65,6 +66,54 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Studies/Index", inertia.Props{"studies": rows})
+}
+
+type Upload struct {
+	Files []*web.Upload `json:"files"`
+}
+
+func (f *Upload) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Files, rule.Required))
+}
+
+// Store files each recording under the patient its header names and queues its analysis. One bad file does not
+// stop the others.
+func Store(r *web.Request) *web.Response {
+	if err := auth.Authorize(r, models.ImportStudies()); err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[Upload]()
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	imported, failed := 0, []string{}
+	for _, file := range form.Files {
+		study, err := actions.ImportStudy(r, file.Path(), file.Name)
+		if err != nil {
+			failed = append(failed, err.Error())
+			continue
+		}
+		imported++
+		if err := model.Update(r, study, db.Values{"imported_by": models.CurrentUser(r).ID, "analysis_status": "queued"}); err != nil {
+			return web.Fail(err)
+		}
+		if _, err := queue.Dispatch(r, jobs.AnalyzeStudy{StudyID: study.ID, Restage: true}); err != nil {
+			return web.Fail(err)
+		}
+		if err := actions.Audit(r, "study.import", study); err != nil {
+			return web.Fail(err)
+		}
+	}
+
+	if imported > 0 {
+		inertia.Flash(r, "toast", fmt.Sprintf("%d of %d recordings imported. Analysis is running.", imported, len(form.Files)))
+	}
+	if len(failed) > 0 {
+		return web.Invalid("files", strings.Join(failed, "; "))
+	}
+
+	return web.Back()
 }
 
 func Show(r *web.Request) *web.Response {
