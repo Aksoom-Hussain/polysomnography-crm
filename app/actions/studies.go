@@ -20,21 +20,22 @@ import (
 )
 
 // ImportStudy copies a recording into private storage under a random
-// subject code, so no file name or path carries the patient's identity.
-func ImportStudy(ctx context.Context, src string) (*models.Study, error) {
+// subject code, so no file name or path carries the patient's identity, and
+// files it under the patient its header names. name is the file's original name.
+func ImportStudy(ctx context.Context, src, name string) (*models.Study, error) {
 	header, err := edf.ReadFile(src)
 	if err != nil {
-		return nil, fmt.Errorf("import %s: %w", filepath.Base(src), err)
+		return nil, fmt.Errorf("import %s: %w", name, err)
 	}
 
-	code, err := subjectCode()
+	code, err := randomCode("PSG-")
 	if err != nil {
 		return nil, err
 	}
 
 	rawPath := filepath.Join("edf", "raw", code+".edf")
 	if err := copyPrivate(src, StoragePath(ctx, rawPath)); err != nil {
-		return nil, fmt.Errorf("import %s: %w", filepath.Base(src), err)
+		return nil, fmt.Errorf("import %s: %w", name, err)
 	}
 
 	id := header.Identity()
@@ -45,17 +46,48 @@ func ImportStudy(ctx context.Context, src string) (*models.Study, error) {
 		Birthdate:        crypt.NewEncrypted(id.Birthdate),
 		Sex:              crypt.NewEncrypted(id.Sex),
 		RecordedOn:       crypt.NewEncrypted(header.StartDate + " " + header.StartTime),
-		OriginalFilename: crypt.NewEncrypted(filepath.Base(src)),
+		OriginalFilename: crypt.NewEncrypted(name),
 		RawPath:          rawPath,
 		DurationSeconds:  header.Duration(),
 		Signals:          db.JSON[[]edf.Signal]{V: header.Signals},
 	}
-	if err := model.Create(ctx, &study); err != nil {
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Create(ctx, &study); err != nil {
+			return err
+		}
+		if err := AssignPatient(ctx, &study); err != nil {
+			return err
+		}
+		if err := rejectDuplicate(ctx, &study); err != nil {
+			return err
+		}
+		return linkDaytimeTest(ctx, &study)
+	})
+	if err != nil {
 		_ = os.Remove(StoragePath(ctx, rawPath))
-		return nil, err
+		return nil, fmt.Errorf("import %s: %w", name, err)
 	}
 
 	return &study, nil
+}
+
+// rejectDuplicate refuses a recording the patient already has, which would otherwise count twice in comparisons.
+func rejectDuplicate(ctx context.Context, study *models.Study) error {
+	others, err := model.Query[models.Study]().
+		WhereEq("patient_id", study.PatientID).
+		WhereEq("duration_seconds", study.DurationSeconds).
+		WhereNe("id", study.ID).
+		Get(ctx)
+	if err != nil {
+		return err
+	}
+	for _, o := range others {
+		if o.RecordedOn.Value == study.RecordedOn.Value {
+			return fmt.Errorf("already imported as %s", o.SubjectCode)
+		}
+	}
+
+	return nil
 }
 
 func DeidentifyStudy(ctx context.Context, study *models.Study) error {
@@ -80,13 +112,13 @@ func StoragePath(ctx context.Context, path string) string {
 	return config.From(ctx).App.StoragePath(path)
 }
 
-func subjectCode() (string, error) {
+func randomCode(prefix string) (string, error) {
 	b := make([]byte, 5)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
 
-	return "PSG-" + hex.EncodeToString(b), nil
+	return prefix + hex.EncodeToString(b), nil
 }
 
 func copyPrivate(src, dst string) error {

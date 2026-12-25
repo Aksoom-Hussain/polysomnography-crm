@@ -3,7 +3,9 @@
 Summary: terms as used in code, UI and exports.
 
 - **Study**: one imported recording (`studies` row).
-- **Subject code**: random pseudonym for a study; the only key in exports.
+- **Patient**: one person and all their recordings (`patients` row); `code` is their pseudonym.
+- **Subject code**: random pseudonym for a study; with the patient code, the only key in exports.
+- **Baseline night**: a patient's first consented, analysed `diagnostic` study; the one used in comparisons.
 - **Overnight study**: diagnostic/split/titration PSG; the thesis subject row.
 - **Nap study**: MSLT or MWT recording linked to an overnight study.
 - **Research-ready**: research consent recorded and de-identified copy present.

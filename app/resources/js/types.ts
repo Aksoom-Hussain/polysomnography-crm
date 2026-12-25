@@ -8,6 +8,9 @@ export type Signal = {
 export type Study = {
     id: number;
     subject_code: string;
+    patient_id: number | null;
+    study_type: string;
+    overnight_study_id: number | null;
     research_consent: boolean;
     duration_seconds: number;
     deidentified_at: string | null;
@@ -74,6 +77,40 @@ export type StudyLinks = {
 };
 
 export type Attachment = { id: number; kind: string; content_type: string; size: number; created_at: string };
+
+export const STUDY_TYPES: Record<string, string> = {
+    diagnostic: 'Diagnostic PSG',
+    titration: 'PAP titration',
+    split_night: 'Split night',
+    hsat: 'Home sleep apnea test',
+    mslt: 'MSLT',
+    mwt: 'MWT',
+};
+
+export const PHENOTYPES: Record<string, string> = { sleepy_osa: 'Sleepy OSA', non_sleepy_osa: 'Non-sleepy OSA' };
+
+/** One value that can be compared across patients or nights; the server owns the list. */
+export type Metric = { name: string; label: string; unit: string; category: string };
+
+export type MetricValues = Record<string, number | null>;
+
+export function metricsByCategory(metrics: Metric[]) {
+    return [...new Set(metrics.map((m) => m.category))].map((category) => ({
+        category,
+        metrics: metrics.filter((m) => m.category === category),
+    }));
+}
+
+export function metricTitle(m: Metric) {
+    return m.unit ? `${m.label} (${m.unit})` : m.label;
+}
+
+/** Rounds by the size of `like`, so a spread gets the same decimals as its mean. */
+export function figure(v: number | null | undefined, like = v ?? 0) {
+    if (v == null) return '—';
+    const size = Math.abs(like);
+    return v.toLocaleString('en', { maximumFractionDigits: size < 1 ? 3 : size < 100 ? 2 : 1 });
+}
 
 export function hours(seconds: number) {
     const h = Math.floor(seconds / 3600);

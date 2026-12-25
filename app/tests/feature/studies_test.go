@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 	"app/support/edf"
@@ -45,6 +46,9 @@ func study(t *testing.T, client *laraveltest.Client, consent, deidentified bool)
 		s.DeidentifiedPath = new("edf/deidentified/x.edf")
 	}
 	if err := model.Create(client.Context(), &s); err != nil {
+		t.Fatal(err)
+	}
+	if err := actions.AssignPatient(client.Context(), &s); err != nil {
 		t.Fatal(err)
 	}
 

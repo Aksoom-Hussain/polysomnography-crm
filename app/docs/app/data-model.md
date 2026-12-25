@@ -1,6 +1,7 @@
 # Data model
 
-Summary: one `studies` row per recording holds identity (encrypted), scoring
+Summary: a `patients` row groups the recordings of one person; one `studies` row
+per recording holds identity (encrypted), scoring
 settings, the analysis JSON and thesis covariates; child tables hold edits,
 questionnaires, MSLT naps, attachments and the audit trail.
 
@@ -9,11 +10,23 @@ questionnaires, MSLT naps, attachments and the audit trail.
 `id, name, email, password, role (admin | clinician | researcher), timestamps`.
 `SeesIdentity()` is true for admin and clinician.
 
+## patients
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| code | string | Random pseudonym (`PT-...`), shown to researchers and in exports |
+| name, hospital_code, birthdate, sex | encrypted string | From the EDF header of the first recording; later recordings fill blanks |
+
+`actions.AssignPatient` files each imported study. `Patient.Matches` compares the
+hospital codes when both sides have one, else the names; two different
+birthdates never match. A profile left without recordings by a move is deleted.
+
 ## studies
 
 | Column | Type | Notes |
 | --- | --- | --- |
 | subject_code | string | Random pseudonym, used in file paths and exports |
+| patient_id | FK patients, nullable | Set on import; changed with `PUT /studies/{study}/patient` |
 | patient_name, patient_code, birthdate, sex, recorded_on, original_filename | encrypted string | From the EDF header, AES-256 with `APP_KEY`; never sent to researchers |
 | raw_path | string | Identified copy under `storage/edf/raw/` |
 | deidentified_path, deidentified_sha256, deidentified_at | nullable | Set by the de-identify job |

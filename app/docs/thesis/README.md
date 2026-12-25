@@ -127,7 +127,7 @@ The server gives the mean sleep latency over the naps entered (no sleep = 20 min
 
 **MSLT recording**: an imported MSLT (or MWT) EDF is a study of its own with study type `mslt`. On its page, link it
 to the overnight PSG it follows (`studies.overnight_study_id`). The choice is limited to overnight studies of the same
-patient, matched on the EDF patient code, or on the name when either header lacks a code. Both pages then link to
+patient profile, which import fills from the EDF patient code, or the name when either header lacks a code. Both pages then link to
 each other. Naps are still entered on the overnight study's report, and MSLT/MWT studies are never rows of the
 thesis export. Changing the study type away from MSLT/MWT removes the link.
 
@@ -204,7 +204,8 @@ endpoint by stage, and the biomarkers, keyed by subject code only.
 
 **Thesis export** (`GET /exports/thesis`, "Thesis export (CSV)" on the studies list): one row per overnight study with
 research consent and an analysis, ordered by subject code (MSLT and MWT recordings are left out). Researchers get only the de-identified ones, as on their study
-list. Columns, in order: subject code; `group` (blank until all five naps are in), `mslt_naps`, `mslt_msl_min`,
+list. Columns, in order: subject code; `patient` (the patient's pseudonym, the same on every night of one person);
+`group` (blank until all five naps are in), `mslt_naps`, `mslt_msl_min`,
 `soremp_count`; age in whole years at the study, sex; height, weight, BMI, neck; STOP-Bang, ESS and FSS totals; TST, SE,
 sleep and REM latency, WASO, stage percentages, arousal index, AHI, AHI 4%, ODI 3%, SpO₂ nadir, PLMI; for N2 then
 N3, spindle density, duration and frequency, slow-wave density, slope and frequency, and relative delta power; the

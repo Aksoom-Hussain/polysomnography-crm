@@ -18,4 +18,5 @@ var All = []db.Migration{
 	{Name: "2026_12_10_000007_add_neck_circumference_to_studies_table", Run: addNeckCircumferenceToStudiesTable},
 	{Name: "2026_12_10_000008_create_mslt_naps_table", Run: createMSLTNapsTable},
 	{Name: "2026_12_10_000009_add_overnight_study_to_studies_table", Run: addOvernightStudyToStudiesTable},
+	{Name: "2026_12_25_000000_create_patients_table", Run: createPatientsTable},
 }

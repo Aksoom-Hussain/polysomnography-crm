@@ -2,6 +2,7 @@ package commands
 
 import (
 	"context"
+	"path/filepath"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/console"
@@ -25,7 +26,7 @@ func (*ImportStudies) Arguments() []laravel.Argument {
 
 func (*ImportStudies) Run(ctx context.Context, c *console.Console) error {
 	for _, path := range c.Args {
-		study, err := actions.ImportStudy(ctx, path)
+		study, err := actions.ImportStudy(ctx, path, filepath.Base(path))
 		if err != nil {
 			return err
 		}
@@ -34,7 +35,7 @@ func (*ImportStudies) Run(ctx context.Context, c *console.Console) error {
 			return err
 		}
 
-		c.Successf("Imported as %s (%.0f s, %d signals).", study.SubjectCode, study.DurationSeconds, len(study.Signals.V))
+		c.Successf("Imported as %s (%s, %.0f s, %d signals).", study.SubjectCode, study.StudyType, study.DurationSeconds, len(study.Signals.V))
 	}
 
 	return nil

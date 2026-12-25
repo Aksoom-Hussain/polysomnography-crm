@@ -9,10 +9,12 @@ the thesis covariates, and exports one de-identified row per subject.
 ## What it does
 
 - **Import and privacy**: EDF files stored under random subject codes; patient identity encrypted at rest; de-identified copies for researchers; append-only audit log.
+- **Patient profiles**: every recording is filed under the patient its EDF header names; a daytime recording after an overnight study is linked as its MSLT.
 - **Automatic scoring**: sleep staging (YASA), respiratory events (AHI, AHI 4%), oximetry (ODI, nadir), arousals, cardiac events, periodic limb movements.
 - **Sleep microstructure**: N2/N3 spindles (slow and fast) and slow waves, slow-wave–spindle coupling, absolute and relative power, slow-wave decline across the night, with arousal time left out.
 - **Review**: signal viewer, hypnogram, epoch and event editing with full history.
 - **Report**: printable PSG report with body measurements, STOP-Bang/ESS/FSS scores, blood results, scanned forms and MSLT naps.
+- **Comparison**: all consented patients side by side, grouped by sleepiness, OSA severity, sex or BMI, one baseline night each.
 - **Thesis export**: CSV of every endpoint per subject, no identifying data.
 
 ## Roles

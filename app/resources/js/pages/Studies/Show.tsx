@@ -82,6 +82,11 @@ export default function Show({
                         {hours(study.duration_seconds)} · {study.signals.length} signals ·{' '}
                         {viewingSource ? 'viewing identified source recording' : 'viewing de-identified copy'}
                     </p>
+                    {study.patient_id && (
+                        <Link href={`/patients/${study.patient_id}`} className="text-sm text-blue-700 hover:underline">
+                            Patient profile
+                        </Link>
+                    )}
                 </div>
 
                 {identity && (

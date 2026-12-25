@@ -1,5 +1,7 @@
 import { useForm } from '@inertiajs/react';
 
+import { STUDY_TYPES } from '../types';
+
 export type Settings = {
     recording_start: string;
     age: number | null;
@@ -7,15 +9,6 @@ export type Settings = {
     lights_on: string | null;
     study_type: string;
     supplemental_o2: boolean;
-};
-
-const LABELS: Record<string, string> = {
-    diagnostic: 'Diagnostic PSG',
-    titration: 'PAP titration',
-    split_night: 'Split night',
-    hsat: 'Home sleep apnea test',
-    mslt: 'MSLT',
-    mwt: 'MWT',
 };
 
 export default function StudySettings({
@@ -75,7 +68,7 @@ export default function StudySettings({
                 >
                     {studyTypes.map((t) => (
                         <option key={t} value={t}>
-                            {LABELS[t] ?? t}
+                            {STUDY_TYPES[t] ?? t}
                         </option>
                     ))}
                 </select>

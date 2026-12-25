@@ -23,7 +23,8 @@ read that before changing code.
 | Permission rule | policy next to the model in `app/models/` |
 | Scoring or metric | `app/analysis/analyze.py` and its test in `test_analyze.py` |
 | Shared domain logic | `app/actions/` |
-| Thesis export column | `app/handlers/thesisexports/` and `app/docs/thesis/README.md` |
+| Thesis export column or compared measure | `app/actions/dataset.go` (`Columns`) and `app/docs/thesis/README.md` |
+| Comparison grouping | `app/actions/comparison.go` (`Groupings`) |
 
 ## How to work
 

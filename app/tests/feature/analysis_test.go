@@ -43,7 +43,7 @@ func TestCliniciansQueueAnalysis(t *testing.T) {
 
 func TestAnalysisJobStoresResultShownOnStudyAndReport(t *testing.T) {
 	client := tests.New(t)
-	processtest.New(client).Respond("*analyze.py *", processtest.Result{Output: scored})
+	processtest.New(client).Respond("*analyze.py*", processtest.Result{Output: scored})
 	researcher := userWithRole(t, client, models.Researcher)
 	s := study(t, client, true, true)
 
@@ -66,7 +66,7 @@ func TestAnalysisJobStoresResultShownOnStudyAndReport(t *testing.T) {
 
 func TestFailedAnalysisKeepsTheError(t *testing.T) {
 	client := tests.New(t)
-	processtest.New(client).Respond("*analyze.py *", processtest.Result{ErrorOutput: "Traceback\nNo central EEG channel found\n", ExitCode: 1})
+	processtest.New(client).Respond("*analyze.py*", processtest.Result{ErrorOutput: "Traceback\nNo central EEG channel found\n", ExitCode: 1})
 	s := study(t, client, false, false)
 
 	if err := (jobs.AnalyzeStudy{StudyID: s.ID}).Handle(client.Context()); err == nil {
@@ -127,7 +127,7 @@ func TestSettingsRejectLightsOutsideTheRecording(t *testing.T) {
 func TestAnalysisReceivesAgeAndSettings(t *testing.T) {
 	client := tests.New(t)
 	var args []string
-	processtest.New(client).Respond("*analyze.py *", processtest.AnswerFunc(func(cmd *process.Command) processtest.Answer {
+	processtest.New(client).Respond("*analyze.py*", processtest.AnswerFunc(func(cmd *process.Command) processtest.Answer {
 		args = cmd.Args
 		return processtest.Result{Output: scored}
 	}))

@@ -15,6 +15,7 @@ import (
 type Study struct {
 	ID                 int64                     `json:"id"`
 	SubjectCode        string                    `json:"subject_code"`
+	PatientID          *int64                    `json:"patient_id"`
 	PatientName        crypt.Encrypted[string]   `json:"-"`
 	PatientCode        crypt.Encrypted[string]   `json:"-"`
 	Birthdate          crypt.Encrypted[string]   `json:"-"`

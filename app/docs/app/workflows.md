@@ -5,9 +5,18 @@ to thesis export.
 
 ## 1. Import
 
-`laravel studies:import /path/file.edf` copies the file to `storage/edf/raw/`
-under a random subject code, encrypts header identity, stores channel list and
-duration. Analysis is queued.
+Upload EDF files on `/patients` (admin, clinician), or run
+`laravel studies:import /path/file.edf`. Each file is copied to `storage/edf/raw/`
+under a random subject code, its header identity is encrypted, and channel list
+and duration are stored. An upload also queues the analysis; after the command,
+run `laravel studies:analyze`.
+
+The study is filed under the patient its header names (`actions.AssignPatient`),
+which creates the profile on first sight. A recording that starts between 06:00
+and 18:00, within 24 hours of the same patient's overnight study, becomes that
+study's MSLT; change the type in the scoring settings if that is wrong. A
+recording the patient already has (same start and duration) is refused. If the
+header named the wrong person, move the recording from the patient profile.
 
 ## 2. Scoring settings and analysis
 
@@ -35,8 +44,8 @@ respiratory, oximetry, arousal, PLM, microstructure tables, plus the panels:
 ## 5. MSLT/MWT recordings
 
 A separate MSLT recording is imported as its own study with type `mslt`, then
-linked to the patient's overnight PSG (`PUT /studies/{study}/overnight-study`;
-same patient code, or name if no code). Naps are entered on the overnight study.
+linked to the patient's overnight PSG (done on import when the times fit, else
+`PUT /studies/{study}/overnight-study`; same patient profile only). Naps are entered on the overnight study.
 Nap studies never become thesis rows.
 
 ## 6. Research release
@@ -54,3 +63,16 @@ questionnaire totals, macro-architecture, AHI/ODI/SpO2/PLM, per-stage N2/N3
 spindle and slow-wave metrics, power, coupling, SWA dissipation, blood results,
 staging method and edited epoch count. Blank cell = value missing. No names,
 codes, birthdates or dates. Each exported study is audited.
+
+## 8. Comparing patients
+
+`/comparison` puts each patient in once, by their first `diagnostic` night with
+research consent and an analysis (researchers: de-identified ones only). Repeat
+nights are left out because they are not independent, and titration and split
+nights because they measure treatment. Patients are grouped by MSLT sleepiness,
+AHI severity, sex or BMI (30, the thesis limit); a missing value goes to "Not
+recorded". For every measure the page gives n, mean and SD, median and quartiles
+per group, a dot plot, and the patients side by side. It runs no significance
+tests: use the CSV and the statistics plan in `../thesis/README.md`. Admin and
+clinician also see who is left out and why. Slow wave-spindle phase is an angle,
+so it is in the CSV only.

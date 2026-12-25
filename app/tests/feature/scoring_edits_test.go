@@ -105,7 +105,7 @@ func TestRescoreSendsEditsAndTheAutomaticHypnogram(t *testing.T) {
 	client := tests.New(t)
 	var args []string
 	var input string
-	processtest.New(client).Respond("*analyze.py *", processtest.AnswerFunc(func(cmd *process.Command) processtest.Answer {
+	processtest.New(client).Respond("*analyze.py*", processtest.AnswerFunc(func(cmd *process.Command) processtest.Answer {
 		args, input = cmd.Args, cmd.Input
 		return processtest.Result{Output: scored}
 	}))

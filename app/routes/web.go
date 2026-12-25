@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -9,10 +10,12 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/auditlogs"
+	"app/handlers/comparisons"
 	"app/handlers/consents"
 	"app/handlers/deidentifications"
 	"app/handlers/msltnaps"
 	"app/handlers/overnightlinks"
+	"app/handlers/patients"
 	"app/handlers/questionnaires"
 	"app/handlers/scoringedits"
 	"app/handlers/sessions"
@@ -22,6 +25,7 @@ import (
 	"app/handlers/studybiomarkers"
 	"app/handlers/studyexports"
 	"app/handlers/studymeasurements"
+	"app/handlers/studypatients"
 	"app/handlers/studyreports"
 	"app/handlers/studysignals"
 	"app/handlers/thesisexports"
@@ -38,7 +42,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Redirect("/", "/studies")
 		route.Post("/logout", sessions.Destroy).Name("logout")
 
+		route.Get("/patients", patients.Index)
+		route.Get("/patients/{patient}", patients.Show)
+		route.Get("/comparison", comparisons.Index)
+
 		route.Get("/studies", studies.Index).Name("dashboard")
+		// A night at 512 Hz is about 500 MB, and a patient has two or more recordings.
+		route.Post("/studies", studies.Store).Limits(web.Limits{Uploads: 8 << 30}).Timeout(time.Hour)
 		route.Get("/exports/thesis", thesisexports.Show)
 		route.Get("/studies/{study}", studies.Show).Name("studies.show")
 		route.Put("/studies/{study}", studies.Update)
@@ -49,6 +59,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/studies/{study}/report", studyreports.Show)
 		route.Put("/studies/{study}/biomarkers", studybiomarkers.Update)
 		route.Put("/studies/{study}/measurements", studymeasurements.Update)
+		route.Put("/studies/{study}/patient", studypatients.Update)
 		route.Put("/studies/{study}/overnight-study", overnightlinks.Update)
 		route.Post("/studies/{study}/questionnaires", questionnaires.Store)
 		route.Post("/studies/{study}/mslt-naps", msltnaps.Store)
