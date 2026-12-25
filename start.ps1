@@ -67,8 +67,6 @@ if (-not (Test-Path $installed)) {
     if ($LASTEXITCODE -ne 0) { Exit-WithError 'Installing the Python packages failed.' }
     New-Item -ItemType File -Path $installed | Out-Null
 }
-# The app defaults to the Linux/macOS path .venv/bin/python.
-$env:ANALYSIS_PYTHON = $python
 $env:SERVER_PORT = "$Port"
 
 Write-Step 'Updating database tables'

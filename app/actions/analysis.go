@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -107,6 +108,9 @@ func runAnalysis(ctx context.Context, path, stdin string, args ...string) (json.
 	python := os.Getenv("ANALYSIS_PYTHON")
 	if python == "" {
 		python = filepath.Join(base, "analysis", ".venv", "bin", "python")
+		if runtime.GOOS == "windows" {
+			python = filepath.Join(base, "analysis", ".venv", "Scripts", "python.exe")
+		}
 	}
 
 	argv := append([]string{filepath.Join(base, "analysis", "analyze.py"), path}, args...)

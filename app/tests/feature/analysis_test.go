@@ -3,6 +3,8 @@ package feature_test
 import (
 	"encoding/json"
 	"net/url"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -125,10 +127,12 @@ func TestSettingsRejectLightsOutsideTheRecording(t *testing.T) {
 }
 
 func TestAnalysisReceivesAgeAndSettings(t *testing.T) {
+	t.Setenv("ANALYSIS_PYTHON", "")
 	client := tests.New(t)
+	var program string
 	var args []string
 	processtest.New(client).Respond("*analyze.py*", processtest.AnswerFunc(func(cmd *process.Command) processtest.Answer {
-		args = cmd.Args
+		program, args = cmd.Program, cmd.Args
 		return processtest.Result{Output: scored}
 	}))
 	s := study(t, client, false, false)
@@ -145,6 +149,13 @@ func TestAnalysisReceivesAgeAndSettings(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("analysis args %q missing %q", got, want)
 		}
+	}
+	python := filepath.Join(".venv", "bin", "python")
+	if runtime.GOOS == "windows" {
+		python = filepath.Join(".venv", "Scripts", "python.exe")
+	}
+	if !strings.HasSuffix(program, python) {
+		t.Errorf("analysis runs %q, want %s", program, python)
 	}
 	if strings.Contains(got, "--lights-on") {
 		t.Errorf("analysis args %q should leave lights on to the recording end", got)
