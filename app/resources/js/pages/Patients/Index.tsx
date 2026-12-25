@@ -143,7 +143,7 @@ function UploadRecordings() {
                     multiple
                     aria-label="EDF files"
                     onChange={(e) => form.setData('files', [...(e.target.files ?? [])])}
-                    className="max-w-full grow rounded-md border border-dashed border-slate-400 bg-slate-50 p-2 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-solid file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:font-medium"
+                    className="max-w-full grow rounded-md border border-dashed border-slate-400 bg-slate-50 p-2 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-solid file:border-slate-300 file:bg-surface file:px-3 file:py-1.5 file:font-medium"
                 />
                 <button disabled={form.processing || form.data.files.length === 0} className="btn btn-primary">
                     {!form.processing

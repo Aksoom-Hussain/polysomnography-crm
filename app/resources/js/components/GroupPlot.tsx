@@ -122,8 +122,8 @@ export default function GroupPlot({
                                                 cx={at.x}
                                                 cy={at.y}
                                                 r={active?.code === p.code ? 7 : 5}
-                                                fill="#257de0"
-                                                stroke="#ffffff"
+                                                fill="var(--color-brand-500)"
+                                                stroke="var(--color-surface)"
                                                 strokeWidth={2}
                                             />
                                         </a>
@@ -135,7 +135,7 @@ export default function GroupPlot({
                 </svg>
                 {active && (
                     <div
-                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded border border-slate-200 bg-white px-2 py-1 text-xs whitespace-nowrap shadow-sm"
+                        className="pointer-events-none absolute -translate-x-1/2 -translate-y-full rounded border border-slate-200 bg-surface px-2 py-1 text-xs whitespace-nowrap shadow-sm"
                         style={{
                             left: `${(active.x / WIDTH) * 100}%`,
                             top: `calc(${(active.y / (bottom + 28)) * 100}% - 12px)`,
@@ -149,7 +149,8 @@ export default function GroupPlot({
                 )}
             </div>
             <figcaption className="mt-1 text-xs text-slate-600">
-                Each dot is one patient. The line is the group median and the grey box spans the middle half (Q1 to Q3).
+                Each dot is one patient. The line is the group median and the shaded box spans the middle half (Q1 to
+                Q3).
             </figcaption>
         </figure>
     );

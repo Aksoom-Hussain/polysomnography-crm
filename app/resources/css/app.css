@@ -19,10 +19,102 @@
     --color-brand-500: #257de0;
     --color-brand-600: #1c66c0;
     --color-brand-700: #18539c;
+    --color-brand-ink: #18539c;
     --color-night-900: #131d33;
     --color-night-800: #1d2a45;
     --color-night-700: #2c3b5a;
     --color-night-200: #b6c2d9;
+
+    --color-canvas: #f5f7fa;
+    --color-surface: #ffffff;
+    --color-trace: #1e3a8a;
+}
+
+:root {
+    color-scheme: light;
+    background: var(--color-canvas);
+
+    --event-red: #b91c1c;
+    --event-orange: #ea580c;
+    --event-violet: #7c3aed;
+    --event-purple: #7e22ce;
+    --event-blue: #1d4ed8;
+    --event-cyan: #0891b2;
+    --event-green: #059669;
+    --event-pink: #be185d;
+}
+
+/*
+ * Dark mode redefines the tokens, so the same classes work in both. The slate scale runs the other way: 50 is the
+ * faintest step from the surface and 900 the text. Only on screen: paper is always light.
+ */
+@media screen {
+    :root[data-theme='dark'] {
+        color-scheme: dark;
+
+        --color-canvas: #0d1424;
+        --color-surface: #151f35;
+        --color-trace: #9cc3f5;
+        --color-night-900: #0a101d;
+        --color-night-800: #172138;
+        --color-night-700: #26344f;
+
+        --color-slate-50: #1a2540;
+        --color-slate-100: #222e4a;
+        --color-slate-200: #2c3957;
+        --color-slate-300: #4a5a7d;
+        --color-slate-400: #6b7b9a;
+        --color-slate-500: #97a5be;
+        --color-slate-600: #aab6cb;
+        --color-slate-700: #c5cede;
+        --color-slate-800: #dbe1ec;
+        --color-slate-900: #eef1f7;
+
+        --color-brand-50: #182c4f;
+        --color-brand-100: #1d3a66;
+        --color-brand-200: #27508c;
+        --color-brand-500: #3d8fec;
+        --color-brand-600: #2468bd;
+        --color-brand-700: #2b70c6;
+        --color-brand-ink: #8fbff8;
+
+        --color-violet-50: #272048;
+        --color-violet-100: #35295f;
+        --color-violet-200: #46367c;
+        --color-violet-300: #6a55b0;
+        --color-violet-900: #cfc0ff;
+
+        --color-amber-50: #2c2412;
+        --color-amber-100: #453515;
+        --color-amber-200: #5c471b;
+        --color-amber-800: #f3c56a;
+        --color-amber-900: #f7d894;
+        --color-yellow-100: #453c12;
+        --color-yellow-900: #f3e08a;
+        --color-orange-100: #4a2c12;
+        --color-orange-900: #f8c08e;
+
+        --color-red-50: #35191f;
+        --color-red-100: #4a1f26;
+        --color-red-200: #6b2b34;
+        --color-red-300: #96404b;
+        --color-red-600: #f0717a;
+        --color-red-700: #f7959b;
+        --color-red-800: #fbb9bd;
+
+        --color-emerald-100: #123a31;
+        --color-emerald-700: #4fc79a;
+        --color-emerald-800: #8fe0c0;
+
+        --event-red: #f87171;
+        --event-orange: #fb923c;
+        --event-violet: #a78bfa;
+        --event-purple: #c084fc;
+        --event-blue: #60a5fa;
+        --event-cyan: #22d3ee;
+        --event-green: #34d399;
+        --event-pink: #f472b6;
+    }
 }
 
 @layer base {
@@ -40,7 +132,7 @@
 
 @layer components {
     .btn {
-        @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium whitespace-nowrap text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50;
+        @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-sm font-medium whitespace-nowrap text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50;
     }
 
     .btn-primary {
@@ -56,15 +148,15 @@
     }
 
     .input {
-        @apply min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base text-slate-900 placeholder:text-slate-500 sm:text-sm;
+        @apply min-h-9 rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-base text-slate-900 placeholder:text-slate-500 sm:text-sm;
     }
 
     .card {
-        @apply rounded-lg border border-slate-200 bg-white;
+        @apply rounded-lg border border-slate-200 bg-surface;
     }
 
     .link {
-        @apply font-medium text-brand-700 underline-offset-2 hover:underline;
+        @apply font-medium text-brand-ink underline-offset-2 hover:underline;
     }
 
     /* Data entry inside the report: tinted, so it reads apart from the results that print. */

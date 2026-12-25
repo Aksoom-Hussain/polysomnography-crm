@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import Icon, { type IconName } from '../components/Icon';
+import ThemeSwitch from '../components/ThemeSwitch';
 import { Avatar, Brand } from '../components/ui';
 
 type Shared = { auth?: { name: string; role: 'admin' | 'clinician' | 'researcher' } };
@@ -28,11 +29,11 @@ export default function AppLayout({
     const [open, setOpen] = useState(false);
 
     return (
-        <div className="min-h-screen bg-slate-100/70 text-slate-900 lg:pl-60 print:bg-white print:pl-0">
+        <div className="min-h-screen bg-canvas text-slate-900 lg:pl-60 print:bg-white print:pl-0">
             <Head title={title} />
             <a
                 href="#content"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2"
             >
                 Skip to content
             </a>
@@ -60,6 +61,7 @@ export default function AppLayout({
                             <NavLink key={n.href} {...n} />
                         ))}
                     </nav>
+                    <ThemeSwitch />
                     {auth && (
                         <div className="flex items-center gap-1 border-t border-night-700 p-3">
                             <Link
@@ -129,7 +131,7 @@ function Toast() {
     return (
         <div role="status" className="fixed right-4 bottom-4 left-4 z-40 sm:left-auto print:hidden">
             {typeof message === 'string' && !hidden && (
-                <div className="flex items-start gap-3 rounded-lg bg-night-900 px-4 py-3 text-sm text-white shadow-lg sm:max-w-md">
+                <div className="flex items-start gap-3 rounded-lg border border-night-700 bg-night-900 px-4 py-3 text-sm text-white shadow-lg sm:max-w-md">
                     <Icon name="check" className="size-5 text-emerald-300" />
                     <p className="flex-1">{message}</p>
                     <button type="button" onClick={() => setHidden(true)} aria-label="Dismiss" className="rounded">

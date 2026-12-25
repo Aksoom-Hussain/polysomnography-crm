@@ -66,7 +66,7 @@ export default function Report({
                     title="Report and records"
                     description={
                         canEdit
-                            ? 'Grey boxes are for entering records; they are left out when you print.'
+                            ? 'Shaded boxes are for entering records; they are left out when you print.'
                             : 'Results and records of this study.'
                     }
                     back={{ href: `/studies/${study.id}`, label: study.subject_code }}

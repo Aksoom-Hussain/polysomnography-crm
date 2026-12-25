@@ -1,6 +1,7 @@
 import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 
+import './components/theme';
 import { APP_NAME } from './components/ui';
 
 void createInertiaApp({

@@ -17,16 +17,16 @@ export const EDITABLE: ScoredEvent['type'][] = [
 export const deletable = (e: ScoredEvent) => e.type !== 'tachycardia' && e.type !== 'bradycardia';
 
 export const EVENT_COLORS: Record<string, string> = {
-    obstructive_apnea: '#b91c1c',
-    central_apnea: '#1d4ed8',
-    mixed_apnea: '#7e22ce',
-    apnea: '#b91c1c',
-    hypopnea: '#ea580c',
-    desaturation: '#7c3aed',
-    arousal: '#0891b2',
-    plm: '#059669',
-    tachycardia: '#be185d',
-    bradycardia: '#be185d',
+    obstructive_apnea: 'var(--event-red)',
+    central_apnea: 'var(--event-blue)',
+    mixed_apnea: 'var(--event-purple)',
+    apnea: 'var(--event-red)',
+    hypopnea: 'var(--event-orange)',
+    desaturation: 'var(--event-violet)',
+    arousal: 'var(--event-cyan)',
+    plm: 'var(--event-green)',
+    tachycardia: 'var(--event-pink)',
+    bradycardia: 'var(--event-pink)',
 };
 
 export function eventLabel(e: ScoredEvent) {

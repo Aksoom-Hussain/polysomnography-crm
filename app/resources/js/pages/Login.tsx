@@ -5,7 +5,7 @@ import { Brand } from '../components/ui';
 
 export default function Login() {
     return (
-        <div className="grid min-h-screen bg-white text-slate-900 lg:grid-cols-[1.2fr_1fr]">
+        <div className="grid min-h-screen bg-surface text-slate-900 lg:grid-cols-[1.2fr_1fr]">
             <Head title="Log in" />
             <div className="relative hidden flex-col justify-between overflow-hidden bg-night-900 p-10 text-white lg:flex">
                 <Brand className="text-lg" />

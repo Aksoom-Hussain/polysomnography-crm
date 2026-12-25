@@ -66,7 +66,7 @@ export function PageHeader({
 
 const TONES = {
     neutral: 'bg-slate-200/80 text-slate-700',
-    info: 'bg-brand-100 text-brand-700',
+    info: 'bg-brand-100 text-brand-ink',
     good: 'bg-emerald-100 text-emerald-800',
     warn: 'bg-amber-100 text-amber-900',
     bad: 'bg-red-100 text-red-800',
@@ -141,7 +141,7 @@ export function Avatar({ name }: { name: string }) {
     return (
         <span
             aria-hidden="true"
-            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-semibold text-brand-ink"
         >
             {initials || '?'}
         </span>

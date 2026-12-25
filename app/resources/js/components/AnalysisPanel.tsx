@@ -4,12 +4,16 @@ import { minutes, type Analysis, type Microstructure, type ScoredEvent, type Sta
 
 const ROWS: Stage[] = ['WAKE', 'REM', 'N1', 'N2', 'N3'];
 const EVENT_TRACKS: { label: string; types: ScoredEvent['type'][]; color: string }[] = [
-    { label: 'Apnea', types: ['obstructive_apnea', 'central_apnea', 'mixed_apnea', 'apnea'], color: '#b91c1c' },
-    { label: 'Hypopnea', types: ['hypopnea'], color: '#f97316' },
-    { label: 'Desat ≥3%', types: ['desaturation'], color: '#7c3aed' },
-    { label: 'Arousal', types: ['arousal'], color: '#0891b2' },
-    { label: 'PLM', types: ['plm'], color: '#059669' },
-    { label: 'HR', types: ['tachycardia', 'bradycardia'], color: '#be185d' },
+    {
+        label: 'Apnea',
+        types: ['obstructive_apnea', 'central_apnea', 'mixed_apnea', 'apnea'],
+        color: 'var(--event-red)',
+    },
+    { label: 'Hypopnea', types: ['hypopnea'], color: 'var(--event-orange)' },
+    { label: 'Desat ≥3%', types: ['desaturation'], color: 'var(--event-violet)' },
+    { label: 'Arousal', types: ['arousal'], color: 'var(--event-cyan)' },
+    { label: 'PLM', types: ['plm'], color: 'var(--event-green)' },
+    { label: 'HR', types: ['tachycardia', 'bradycardia'], color: 'var(--event-pink)' },
 ];
 const SEVERITY: Record<string, string> = {
     normal: 'bg-emerald-100 text-emerald-800',
@@ -75,7 +79,14 @@ export function Hypnogram({
                 onClick={click}
             >
                 {ROWS.map((r, i) => (
-                    <rect key={r} x={0} y={i * rowH} width={1000} height={rowH} fill={i % 2 ? '#f8fafc' : '#fff'} />
+                    <rect
+                        key={r}
+                        x={0}
+                        y={i * rowH}
+                        width={1000}
+                        height={rowH}
+                        fill={i % 2 ? 'var(--color-slate-50)' : 'var(--color-surface)'}
+                    />
                 ))}
                 {hypnogram.map((stage, i) =>
                     stage === 'REM' ? (
@@ -85,19 +96,39 @@ export function Hypnogram({
                             y={rowH}
                             width={x(epoch)}
                             height={rowH}
-                            fill="#dc2626"
+                            fill="var(--event-red)"
                             opacity={0.35}
                         />
                     ) : null,
                 )}
                 {[...(edited ?? analysis.scoring?.edited_epochs ?? [])].map((i) => (
-                    <rect key={`ed${i}`} x={x(i * epoch)} y={0} width={Math.max(x(epoch), 1)} height={3} fill="#7c3aed">
+                    <rect
+                        key={`ed${i}`}
+                        x={x(i * epoch)}
+                        y={0}
+                        width={Math.max(x(epoch), 1)}
+                        height={3}
+                        fill="var(--event-violet)"
+                    >
                         <title>Epoch {i + 1} staged by a scorer</title>
                     </rect>
                 ))}
-                <path d={path} fill="none" stroke="#0f172a" strokeWidth={1.2} vectorEffect="non-scaling-stroke" />
+                <path
+                    d={path}
+                    fill="none"
+                    stroke="var(--color-slate-900)"
+                    strokeWidth={1.2}
+                    vectorEffect="non-scaling-stroke"
+                />
                 {lights.out > 0 && (
-                    <rect x={0} y={0} width={x(lights.out)} height={full} fill="#94a3b8" opacity={0.35} />
+                    <rect
+                        x={0}
+                        y={0}
+                        width={x(lights.out)}
+                        height={full}
+                        fill="var(--color-slate-400)"
+                        opacity={0.35}
+                    />
                 )}
                 {lights.on < total && (
                     <rect
@@ -105,7 +136,7 @@ export function Hypnogram({
                         y={0}
                         width={x(total - lights.on)}
                         height={full}
-                        fill="#94a3b8"
+                        fill="var(--color-slate-400)"
                         opacity={0.35}
                     />
                 )}
@@ -115,7 +146,7 @@ export function Hypnogram({
                         y={0}
                         width={Math.max(x(shown.seconds), 3)}
                         height={full}
-                        fill="#257de0"
+                        fill="var(--color-brand-500)"
                         opacity={0.6}
                     />
                 )}

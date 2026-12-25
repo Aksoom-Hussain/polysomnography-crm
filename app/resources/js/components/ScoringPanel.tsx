@@ -103,7 +103,7 @@ export function PendingChanges({ edits, recalculating }: { edits: PendingEdits; 
     const epochs = Object.entries(edits.epochs).map(([e, s]) => [Number(e), s] as const);
 
     return (
-        <div className="rounded-lg border border-violet-300 bg-white px-4 py-3 text-sm">
+        <div className="rounded-lg border border-violet-300 bg-surface px-4 py-3 text-sm">
             <div className="mb-2 flex items-center gap-2">
                 <p className="font-semibold">
                     {edits.count} unsaved scoring change{edits.count === 1 ? '' : 's'}
@@ -141,7 +141,7 @@ function Change({ children, onUndo }: { children: React.ReactNode; onUndo: () =>
     return (
         <li className="flex items-center gap-2">
             <span>{children}</span>
-            <button onClick={onUndo} className="font-medium text-violet-700 hover:underline">
+            <button onClick={onUndo} className="font-medium text-violet-900 hover:underline">
                 undo
             </button>
         </li>

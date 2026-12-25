@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import Icon from './Icon';
 import { EVENT_COLORS, eventLabel } from './scoring';
+import { useThemeShown } from './theme';
 import type { ScoredEvent, Signal, Stage } from '../types';
 
 type Window = {
@@ -167,7 +168,7 @@ export default function SignalViewer({
                     </span>
                     {current && (
                         <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${current.edited ? 'bg-violet-100 text-violet-800' : 'bg-slate-100 text-slate-700'}`}
+                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${current.edited ? 'bg-violet-100 text-violet-900' : 'bg-slate-100 text-slate-700'}`}
                             title={current.edited ? 'Stage set by a scorer' : 'Automatic stage'}
                         >
                             {current.stage === 'WAKE' ? 'W' : current.stage === 'REM' ? 'R' : current.stage}
@@ -180,7 +181,7 @@ export default function SignalViewer({
                                 <button
                                     key={s}
                                     onClick={() => stage(s)}
-                                    className={`min-h-9 min-w-9 rounded-md border px-2 text-sm font-medium ${current?.stage === s ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-300 bg-white hover:bg-violet-50'}`}
+                                    className={`min-h-9 min-w-9 rounded-md border px-2 text-sm font-medium ${current?.stage === s ? 'border-violet-700 bg-violet-700 text-white' : 'border-slate-300 bg-surface hover:bg-violet-50'}`}
                                 >
                                     {label}
                                 </button>
@@ -195,7 +196,7 @@ export default function SignalViewer({
                         value={from}
                         onChange={(e) => setFrom(Number(e.target.value))}
                         aria-label="Position in the recording"
-                        className="min-w-24 grow accent-brand-600"
+                        className="min-w-24 grow accent-brand-500"
                     />
                     <select
                         value={seconds}
@@ -274,12 +275,15 @@ function EventOverlay({ from, seconds, scoring }: { from: number; seconds: numbe
                     style={{
                         left: pct(e.start),
                         width: `calc(${pct(e.start + e.duration)} - ${pct(e.start)})`,
-                        background: `${EVENT_COLORS[e.type] ?? '#64748b'}22`,
-                        borderColor: EVENT_COLORS[e.type] ?? '#64748b',
+                        background: `color-mix(in srgb, ${EVENT_COLORS[e.type] ?? 'var(--color-slate-500)'} 14%, transparent)`,
+                        borderColor: EVENT_COLORS[e.type] ?? 'var(--color-slate-500)',
                         top: 0,
                     }}
                 >
-                    <span className="block truncate px-0.5" style={{ color: EVENT_COLORS[e.type] ?? '#334155' }}>
+                    <span
+                        className="block truncate px-0.5"
+                        style={{ color: EVENT_COLORS[e.type] ?? 'var(--color-slate-700)' }}
+                    >
                         {e.type.replace('_', ' ')}
                         {e.pending ? ' *' : ''}
                     </span>
@@ -301,6 +305,7 @@ function EventOverlay({ from, seconds, scoring }: { from: number; seconds: numbe
 function Trace({ window: w, label }: { window?: Window; label: string }) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [size, setWidth] = useState(0);
+    const theme = useThemeShown();
 
     // The canvas has no size while its tab is hidden, and a stretched one blurs, so redraw whenever it resizes.
     useEffect(() => {
@@ -328,7 +333,7 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
         const height = el.clientHeight - 4;
         const y = (v: number) => 2 + height - ((v - lo) / span) * height;
 
-        ctx.strokeStyle = '#1e3a8a';
+        ctx.strokeStyle = getComputedStyle(el).color;
         ctx.lineWidth = 1;
         ctx.beginPath();
         w.min.forEach((min, i) => {
@@ -338,7 +343,7 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
             if (i + 1 < w.min!.length) ctx.lineTo(((i + 1) / w.min!.length) * width, y(w.min![i + 1]));
         });
         ctx.stroke();
-    }, [w, size]);
+    }, [w, size, theme]);
 
     return (
         <div className="flex items-center gap-2 py-1">
@@ -350,7 +355,7 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
                     </p>
                 )}
             </div>
-            <canvas ref={canvas} className="h-16 w-full min-w-0" />
+            <canvas ref={canvas} className="h-16 w-full min-w-0 text-trace" />
         </div>
     );
 }

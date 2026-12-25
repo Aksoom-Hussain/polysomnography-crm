@@ -4,7 +4,7 @@ import { Brand } from '../components/ui';
 
 export default function Error({ error }: { error: { status: number; message: string } }) {
     return (
-        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-100 px-6 text-center text-slate-900">
+        <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-canvas px-6 text-center text-slate-900">
             <Head title={error.message} />
             <Brand />
             <div>
