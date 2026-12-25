@@ -1,0 +1,70 @@
+# Data model
+
+Summary: one `studies` row per recording holds identity (encrypted), scoring
+settings, the analysis JSON and thesis covariates; child tables hold edits,
+questionnaires, MSLT naps, attachments and the audit trail.
+
+## users
+
+`id, name, email, password, role (admin | clinician | researcher), timestamps`.
+`SeesIdentity()` is true for admin and clinician.
+
+## studies
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| subject_code | string | Random pseudonym, used in file paths and exports |
+| patient_name, patient_code, birthdate, sex, recorded_on, original_filename | encrypted string | From the EDF header, AES-256 with `APP_KEY`; never sent to researchers |
+| raw_path | string | Identified copy under `storage/edf/raw/` |
+| deidentified_path, deidentified_sha256, deidentified_at | nullable | Set by the de-identify job |
+| research_consent | bool | Researchers see a study only when consent and de-identified copy both exist |
+| duration_seconds | float | Recording length |
+| signals | JSON `[]edf.Signal` | Channel label, unit, sample rate, physical range |
+| analysis_status | `queued`, `running`, `done`, `failed` | |
+| analysis_error | text | Script error on failure |
+| analysis | JSONB | Full `analyze.py` output, see analysis-pipeline.md |
+| analyzed_at | timestamp | |
+| lights_out_seconds, lights_on_seconds | float, nullable | Seconds from recording start; bound the scored period |
+| study_type | string | `diagnostic`, `titration`, `split_night`, `hsat`, `mslt`, `mwt`; non-diagnostic types add analysis warnings |
+| supplemental_o2 | bool | Reported with oximetry |
+| biomarkers | JSON | Thesis blood results, entered by hand (below) |
+| height_cm, weight_kg, neck_cm | float, nullable | Optional; BMI derived. Fill STOP-Bang B and N |
+| overnight_study_id | FK studies, nullable | Set on an MSLT/MWT study; points at the overnight PSG it follows |
+| imported_by | FK users | |
+
+`biomarkers` keys: `collected_on`, `il6_pg_ml`, `il8_pg_ml`, `tnf_alpha_pg_ml`,
+`fasting_glucose_mg_dl`, `total_cholesterol_mg_dl`, `triglycerides_mg_dl`,
+`hdl_mg_dl`, `ldl_mg_dl`.
+
+## scoring_edits
+
+`study_id, user_id, kind (epoch | add | delete | reset), epoch, stage, event JSONB, created_at`.
+Append-only log of manual scoring. On each analysis run the edits are replayed
+over the automatic result; `reset` clears earlier edits.
+
+## questionnaires
+
+`study_id, entered_by, instrument (stop_bang | ess | fss), language (en | hi),
+administered_on, items JSONB int array, total`. Unique per study and instrument;
+saving again replaces. Item ranges: STOP-Bang 8 x 0-1, ESS 8 x 0-3, FSS 9 x 1-7.
+Totals are computed server side. Item wording is never stored or shown (licence).
+
+## mslt_naps
+
+`study_id, entered_by, nap (1-5), lights_out, lights_on, sleep_latency_min
+(null = no sleep, counted as 20), rem_latency_min (null = no REM), tst_min,
+n1_min, n2_min, n3_min, rem_min`. Unique per study and nap. Entered on the
+overnight study. `models.SummarizeMSLT` gives mean sleep latency, SOREMP count
+and the thesis group (only with all 5 naps; MSL <= 8 min = sleepy OSA).
+
+## study_attachments
+
+`study_id, uploaded_by, kind (stop_bang | ess | fss | consent | other),
+original_name, path, content_type, size`. PDF/JPEG/PNG/WebP up to 10 MB on the
+private disk. Admin and clinician only, because scans carry the patient name.
+
+## audit_logs
+
+`user_id, study_id, action, ip, created_at`. Append-only (enforced by the
+database). Written for login, logout, every study view, export, consent change,
+de-identification, edit and record save.

@@ -1,0 +1,71 @@
+package routes
+
+import (
+	"net/http"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/handlers/auditlogs"
+	"app/handlers/consents"
+	"app/handlers/deidentifications"
+	"app/handlers/msltnaps"
+	"app/handlers/overnightlinks"
+	"app/handlers/questionnaires"
+	"app/handlers/scoringedits"
+	"app/handlers/sessions"
+	"app/handlers/studies"
+	"app/handlers/studyanalyses"
+	"app/handlers/studyattachments"
+	"app/handlers/studybiomarkers"
+	"app/handlers/studyexports"
+	"app/handlers/studymeasurements"
+	"app/handlers/studyreports"
+	"app/handlers/studysignals"
+	"app/handlers/thesisexports"
+	"app/handlers/users"
+)
+
+func Web(route *routing.Router, cfg *config.Config) {
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/login", sessions.Create).Name("login")
+		route.Post("/login", sessions.Store)
+	})
+
+	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+		route.Redirect("/", "/studies")
+		route.Post("/logout", sessions.Destroy).Name("logout")
+
+		route.Get("/studies", studies.Index).Name("dashboard")
+		route.Get("/exports/thesis", thesisexports.Show)
+		route.Get("/studies/{study}", studies.Show).Name("studies.show")
+		route.Put("/studies/{study}", studies.Update)
+		route.Get("/studies/{study}/signal", studysignals.Show)
+		route.Get("/studies/{study}/export", studyexports.Show)
+		route.Post("/studies/{study}/analysis", studyanalyses.Store)
+		route.Post("/studies/{study}/scoring-edits", scoringedits.Store)
+		route.Get("/studies/{study}/report", studyreports.Show)
+		route.Put("/studies/{study}/biomarkers", studybiomarkers.Update)
+		route.Put("/studies/{study}/measurements", studymeasurements.Update)
+		route.Put("/studies/{study}/overnight-study", overnightlinks.Update)
+		route.Post("/studies/{study}/questionnaires", questionnaires.Store)
+		route.Post("/studies/{study}/mslt-naps", msltnaps.Store)
+		route.Delete("/studies/{study}/mslt-naps/{nap}", msltnaps.Destroy)
+		route.Post("/studies/{study}/attachments", studyattachments.Store)
+		route.Get("/studies/{study}/attachments/{attachment}", studyattachments.Show)
+		route.Delete("/studies/{study}/attachments/{attachment}", studyattachments.Destroy)
+		route.Post("/studies/{study}/deidentification", deidentifications.Store)
+		route.Post("/studies/{study}/consent", consents.Store)
+		route.Delete("/studies/{study}/consent", consents.Destroy)
+
+		route.Get("/users", users.Index)
+		route.Post("/users", users.Store)
+		route.Get("/audit", auditlogs.Index)
+	})
+
+	route.Fallback(func(*web.Request) *web.Response {
+		return web.Abort(http.StatusNotFound)
+	})
+}

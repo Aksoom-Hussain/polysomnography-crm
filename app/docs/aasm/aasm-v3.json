@@ -1,0 +1,480 @@
+{
+    "source": {
+        "title": "The AASM Manual for the Scoring of Sleep and Associated Events: Rules, Terminology and Technical Specifications",
+        "version": "3",
+        "year": 2023,
+        "publisher": "American Academy of Sleep Medicine",
+        "page_convention": "pdf page numbers; printed page = pdf page - 1"
+    },
+    "status": { "R": "recommended", "A": "acceptable", "O": "optional" },
+
+    "epoch_seconds": 30,
+    "stages": {
+        "adult": ["W", "N1", "N2", "N3", "R"],
+        "child": ["W", "N1", "N2", "N3", "N", "R"],
+        "infant": ["W", "N", "R", "T"]
+    },
+    "age_bands": {
+        "infant_rules": { "post_term_months_max": 2, "pma_weeks": [37, 48], "rule": "IV.3.A.1" },
+        "child_staging_rules": { "post_term_months_min": 2, "rule": "IV.2.A.1" },
+        "child_respiratory_rules": {
+            "age_years_max_exclusive": 18,
+            "adult_rules_allowed_from_years": 13,
+            "condition": "adult body habitus",
+            "rule": "VIII.2.A.1"
+        },
+        "cardiac_brady_asystole_min_years": 6
+    },
+
+    "eeg_bands_hz": {
+        "slow_wave": { "min": 0.5, "max": 2.0, "min_p2p_uv": 75, "region": "frontal" },
+        "delta": { "min": 0, "max": 3.99 },
+        "theta": { "min": 4, "max": 7.99 },
+        "alpha": { "min": 8, "max": 13 },
+        "beta": { "min_exclusive": 13 },
+        "spindle": { "min": 11, "max": 16, "typical": [12, 14], "min_duration_s": 0.5 },
+        "sawtooth": { "min": 2, "max": 6 },
+        "lamf": { "min": 4, "max": 7 },
+        "pdr_adult": { "min": 8.5, "max": 13 }
+    },
+
+    "technical": {
+        "page": [14, 18],
+        "impedance_max_kohm": { "eeg_eog_chin": 5, "limb_emg_acceptable": 10, "limb_emg_preferred": 5 },
+        "min_resolution_bits": 12,
+        "oximeter_max_averaging_s": 3,
+        "video_sync_max_s": 1,
+        "video_min_fps": 1,
+        "nyquist_rule": "channels sampled <=120 Hz: high-frequency filter <= sample_rate / 2",
+        "sampling_hz": {
+            "eeg": { "desirable": 500, "minimal": 200 },
+            "eog": { "desirable": 500, "minimal": 200 },
+            "emg": { "desirable": 500, "minimal": 200 },
+            "ecg": { "desirable": 500, "minimal": 200 },
+            "airflow_thermal": { "desirable": 100, "minimal": 25 },
+            "oximetry": { "desirable": 25, "minimal": 10 },
+            "transcutaneous_pco2": { "desirable": 25, "minimal": 10 },
+            "nasal_pressure": { "desirable": 100, "minimal": 25 },
+            "end_tidal_pco2": { "desirable": 100, "minimal": 25 },
+            "pap_flow": { "desirable": 100, "minimal": 25 },
+            "esophageal_pressure": { "desirable": 100, "minimal": 25 },
+            "body_position": { "desirable": 1, "minimal": 1 },
+            "snore": { "desirable": 500, "minimal": 200 },
+            "effort_belts": { "desirable": 100, "minimal": 25 }
+        },
+        "filters_hz": {
+            "eeg": { "lff": 0.3, "hff": 35 },
+            "eog": { "lff": 0.3, "hff": 35 },
+            "emg": { "lff": 10, "hff": 100 },
+            "ecg": { "lff": 0.3, "hff": 100 },
+            "airflow_thermal": { "lff": 0.1, "hff": 15 },
+            "effort_belts": { "lff": 0.1, "hff": 15, "home_hff_min": 2 },
+            "nasal_pressure": { "lff": "DC or <=0.03", "hff": 100 },
+            "pap_flow": { "lff": "DC", "hff": "DC" },
+            "snore": { "lff": 10, "hff": 100 }
+        },
+        "montage": {
+            "eeg_recommended": ["F4-M1", "C4-M1", "O2-M1"],
+            "eeg_recommended_backup": ["F3-M2", "C3-M2", "O1-M2"],
+            "eeg_acceptable": ["Fz-Cz", "Cz-Oz", "C4-M1"],
+            "eog_recommended": ["E1-M2", "E2-M2"],
+            "eog_acceptable": ["E1-Fpz", "E2-Fpz"],
+            "min_eeg_channels": 3,
+            "min_eeg_regions": ["frontal", "central", "occipital"],
+            "ecg_recommended": "modified lead II",
+            "ecg_optional": "modified lead I"
+        }
+    },
+
+    "staging": {
+        "page": [19, 48],
+        "majority_rule": "stage covering largest part of epoch; with >=3 segments, sleep if majority is sleep, then majority sleep stage",
+        "n1_background_slowing_hz": 1,
+        "n2_trigger_window": "first half of epoch or last half of previous epoch",
+        "k_complex_min_duration_s": 0.5,
+        "k_complex_arousal_association_max_s": 1,
+        "n3_min_fraction": 0.2,
+        "rem_initial_deflection_max_ms": 500,
+        "sem_initial_deflection_min_ms": 500,
+        "vertex_wave_max_duration_s": 0.5,
+        "tma_typical_max_duration_s": 0.25,
+        "precedence": "stage R rules override stage N2 rules",
+        "major_body_movement": ["any PDR in epoch -> W", "adjacent epoch W -> W", "else same as following epoch"],
+        "infant": {
+            "N": { "min_criteria": 4, "of": 5, "required": ["regular respiration"] },
+            "R": { "min_criteria": 4, "of": 5, "required": ["irregular respiration", "rapid eye movements"] },
+            "T": "3 NREM + 2 REM or 2 NREM + 3 REM characteristics",
+            "asleep_if_eyes_closed_min": 3
+        }
+    },
+
+    "arousal": {
+        "page": 49,
+        "rule": "V.A.1",
+        "min_duration_s": 3,
+        "min_prior_stable_sleep_s": 10,
+        "rem_requires_chin_emg_increase_s": 1,
+        "frequencies": "alpha, theta and/or >16 Hz, excluding spindles",
+        "count_in_wake_epochs": true
+    },
+
+    "cardiac": {
+        "page": [50, 52],
+        "sinus_tachycardia": { "hr_gt": 90, "sustained_gt_s": 30, "population": "adult", "rule": "VI.B.1" },
+        "sinus_bradycardia": { "hr_lt": 40, "sustained_gt_s": 30, "min_age_years": 6, "rule": "VI.B.2" },
+        "asystole": { "pause_gt_s": 3, "min_age_years": 6, "rule": "VI.B.3" },
+        "wide_complex_tachycardia": { "min_beats": 3, "rate_gt": 100, "qrs_ms_gte": 120, "rule": "VI.B.4" },
+        "narrow_complex_tachycardia": { "min_beats": 3, "rate_gt": 100, "qrs_ms_lt": 120, "rule": "VI.B.5" }
+    },
+
+    "movement": {
+        "page": [53, 59],
+        "leg_movement": {
+            "min_duration_s": 0.5,
+            "max_duration_s": 10,
+            "onset_uv_above_rest": 8,
+            "offset_uv_above_rest_max": 2,
+            "offset_min_duration_s": 0.5,
+            "resting_emg_max_uv": 10,
+            "rule": "VII.B.1"
+        },
+        "plms_series": {
+            "min_lms": 4,
+            "period_min_s": 5,
+            "period_max_s": 90,
+            "bilateral_merge_lt_s": 5,
+            "rule": "VII.B.2"
+        },
+        "plm_arousal_association_max_gap_s": 0.5,
+        "plm_exclusion_around_respiratory_event_s": 0.5,
+        "wake_gap_not_breaking_series_lt_s": 90,
+        "bruxism": {
+            "amplitude_x_background": 2,
+            "phasic_burst_s": [0.25, 2],
+            "phasic_min_bursts": 3,
+            "tonic_gt_s": 2,
+            "min_stable_gap_s": 3,
+            "rule": "VII.C.1"
+        },
+        "rwa": {
+            "status": "O",
+            "amplitude_x_atonia": 2,
+            "tonic_min_epoch_fraction": 0.5,
+            "tonic_min_segment_gt_s": 5,
+            "phasic_mini_epoch_s": 3,
+            "phasic_min_mini_epochs": 5,
+            "phasic_burst_s": [0.1, 5.0],
+            "index": "epochs with RWA / epochs of R x 100",
+            "rule": "VII.D"
+        },
+        "rmd": { "freq_hz": [0.5, 2.0], "min_movements": 4, "amplitude_x_background": 2, "rule": "VII.E.1" },
+        "alma": { "status": "O", "min_bursts": 4, "freq_hz": [0.5, 3.0] },
+        "hft": { "status": "O", "min_bursts": 4, "freq_hz": [0.3, 4.0] },
+        "efm": { "status": "O", "burst_max_ms": 150, "min_nrem_minutes": 20, "min_potentials_per_min": 5 }
+    },
+
+    "respiratory": {
+        "page": [60, 72],
+        "baseline": {
+            "window_s": 120,
+            "unstable_fallback": "mean of 3 largest breaths before event",
+            "resaturation_end_pct": 2
+        },
+        "event_counts_if_starts_or_ends_in_sleep_epoch": true,
+        "adult": {
+            "apnea": {
+                "drop_pct": 90,
+                "min_duration_s": 10,
+                "sensor": "oronasal thermal",
+                "desat_required": false,
+                "rule": "VIII.1.C.1"
+            },
+            "hypopnea_1A": {
+                "status": "R",
+                "drop_pct": 30,
+                "min_duration_s": 10,
+                "desat_pct": 3,
+                "or_arousal": true,
+                "sensor": "nasal pressure",
+                "rule": "VIII.1.D.1A"
+            },
+            "hypopnea_1B": {
+                "status": "O",
+                "drop_pct": 30,
+                "min_duration_s": 10,
+                "desat_pct": 4,
+                "or_arousal": false,
+                "sensor": "nasal pressure",
+                "rule": "VIII.1.D.1B"
+            },
+            "rera": { "status": "O", "min_duration_s": 10, "rule": "VIII.1.E.1" },
+            "hypoventilation": {
+                "status": "O",
+                "pco2_gt_mmhg": 55,
+                "or_rise_mmhg": 10,
+                "or_rise_to_gt_mmhg": 50,
+                "min_duration_min": 10,
+                "rule": "VIII.1.F.1"
+            },
+            "cheyne_stokes": {
+                "min_consecutive_central_events": 3,
+                "cycle_min_s": 40,
+                "min_events_per_hour": 5,
+                "min_monitoring_h": 2,
+                "rule": "VIII.1.G.1"
+            }
+        },
+        "child": {
+            "apnea": { "drop_pct": 90, "obstructive_min_breaths": 2, "mixed_min_breaths": 2, "rule": "VIII.2.D" },
+            "central_apnea": {
+                "any_of": [
+                    { "min_duration_s": 20 },
+                    { "min_breaths": 2, "with": "arousal or >=3% desaturation" },
+                    { "min_breaths": 2, "hr_lt": 50, "hr_duration_s": 5 },
+                    { "min_breaths": 2, "hr_lt": 60, "hr_duration_s": 15, "age_lt_years": 1 }
+                ],
+                "rule": "VIII.2.D.3"
+            },
+            "hypopnea": {
+                "status": "R",
+                "drop_pct": 30,
+                "min_breaths": 2,
+                "desat_pct": 3,
+                "or_arousal": true,
+                "rule": "VIII.2.E.1"
+            },
+            "rera": { "status": "O", "min_breaths": 2, "rule": "VIII.2.F.1" },
+            "hypoventilation": { "status": "R", "pco2_gt_mmhg": 50, "min_fraction_tst": 0.25, "rule": "VIII.2.G.1" },
+            "periodic_breathing": {
+                "min_central_pauses": 3,
+                "pause_gt_s": 3,
+                "max_normal_breathing_s": 20,
+                "rule": "VIII.2.H.1"
+            }
+        },
+        "obstructive_hypopnea_any_of": [
+            "snoring",
+            "increased inspiratory flattening",
+            "thoracoabdominal paradox new during event"
+        ],
+        "central_hypopnea": "none of obstructive_hypopnea_any_of"
+    },
+
+    "hsat": {
+        "page": [73, 81],
+        "monitoring_time": "TRT - artifact - wake (actigraphy, position, respiratory pattern or diary)",
+        "rei": "respiratory events x 60 / MT minutes",
+        "apnea": { "drop_pct": 90, "min_duration_s": 10, "rule": "IX.1.G.1" },
+        "hypopnea": {
+            "1A": {
+                "status": "R",
+                "sleep_recorded": false,
+                "drop_pct": 30,
+                "min_duration_s": 10,
+                "desat_pct": 3,
+                "or_arousal": false
+            },
+            "1B": {
+                "status": "O",
+                "sleep_recorded": false,
+                "drop_pct": 30,
+                "min_duration_s": 10,
+                "desat_pct": 4,
+                "or_arousal": false
+            },
+            "2A": {
+                "status": "R",
+                "sleep_recorded": true,
+                "drop_pct": 30,
+                "min_duration_s": 10,
+                "desat_pct": 3,
+                "or_arousal": true
+            },
+            "2B": {
+                "status": "O",
+                "sleep_recorded": true,
+                "drop_pct": 30,
+                "min_duration_s": 10,
+                "desat_pct": 4,
+                "or_arousal": false
+            }
+        },
+        "odi_must_match_hypopnea_desat": true,
+        "cpt": {
+            "95800": "HR, SpO2, respiratory analysis, sleep time",
+            "95801": "HR, SpO2, respiratory analysis",
+            "95806": "HR, SpO2, airflow and effort"
+        }
+    },
+
+    "mslt": { "no_sleep_latency_min": 20, "summary": ["mean sleep latency", "total SOREMPs"] },
+    "mwt": { "no_sleep_latency_min": 40, "summary": ["mean sleep latency"] },
+
+    "report": {
+        "_crm": "crm = path into studies.analysis JSON from analysis/analyze.py; derive:<expr> = computable from stored fields; null = not produced yet (see 08-crm-mapping.md)",
+        "psg": [
+            { "id": "II.1.B.1", "label": "Lights out", "status": "R", "crm": null },
+            { "id": "II.1.B.2", "label": "Lights on", "status": "R", "crm": null },
+            { "id": "II.1.B.3", "label": "TST", "status": "R", "formula": "N1+N2+N3+R", "crm": "stats.TST" },
+            {
+                "id": "II.1.B.4",
+                "label": "TRT",
+                "status": "R",
+                "formula": "lights on - lights out",
+                "crm": "stats.TIB"
+            },
+            {
+                "id": "II.1.B.5",
+                "label": "Sleep latency",
+                "status": "R",
+                "formula": "lights out -> first sleep epoch",
+                "crm": "stats.SOL"
+            },
+            {
+                "id": "II.1.B.6",
+                "label": "Stage R latency",
+                "status": "R",
+                "formula": "sleep onset -> first R epoch",
+                "crm": "derive:stats.Lat_REM - stats.SOL"
+            },
+            {
+                "id": "II.1.B.7",
+                "label": "WASO",
+                "status": "R",
+                "formula": "TRT - SL - TST",
+                "crm": "derive:stats.TIB - stats.SOL - stats.TST"
+            },
+            {
+                "id": "II.1.B.8",
+                "label": "Sleep efficiency %",
+                "status": "R",
+                "formula": "TST / TRT x 100",
+                "crm": "stats.SE"
+            },
+            { "id": "II.1.B.9", "label": "Time in each stage", "status": "R", "crm": "stats.N1|N2|N3|REM" },
+            { "id": "II.1.B.10", "label": "% TST in each stage", "status": "R", "crm": "stats.%N1|%N2|%N3|%REM" },
+            { "id": "II.1.C.1", "label": "Arousals", "status": "R", "crm": null },
+            {
+                "id": "II.1.C.2",
+                "label": "Arousal index",
+                "status": "R",
+                "formula": "arousals x 60 / TST",
+                "crm": null
+            },
+            { "id": "II.1.D.1", "label": "Average HR in sleep", "status": "R", "crm": "pulse.mean" },
+            { "id": "II.1.D.2", "label": "Highest/lowest HR in sleep", "status": "R", "crm": "pulse.max|pulse.min" },
+            { "id": "II.1.D.3", "label": "Highest/lowest HR in recording", "status": "R", "crm": null },
+            { "id": "II.1.D.4", "label": "Bradycardia (lowest HR)", "status": "R", "crm": null },
+            { "id": "II.1.D.5", "label": "Asystole (longest pause)", "status": "R", "crm": null },
+            { "id": "II.1.D.6", "label": "Sinus tachycardia (highest HR)", "status": "R", "crm": null },
+            { "id": "II.1.D.7", "label": "Narrow complex tachycardia", "status": "R", "crm": null },
+            { "id": "II.1.D.8", "label": "Wide complex tachycardia", "status": "R", "crm": null },
+            { "id": "II.1.D.9", "label": "Atrial fibrillation (avg HR)", "status": "R", "crm": null },
+            { "id": "II.1.D.10", "label": "Other arrhythmias", "status": "R", "crm": null },
+            { "id": "II.1.E.1", "label": "PLMS", "status": "R", "crm": "plm.plm" },
+            { "id": "II.1.E.2", "label": "PLMS with arousal", "status": "R", "crm": null },
+            { "id": "II.1.E.3", "label": "PLMS index", "status": "R", "formula": "PLMS x 60 / TST", "crm": "plm.plmi" },
+            {
+                "id": "II.1.E.4",
+                "label": "PLMS arousal index",
+                "status": "R",
+                "formula": "PLMS with arousal x 60 / TST",
+                "crm": null
+            },
+            {
+                "id": "II.1.E.5",
+                "label": "RWA index",
+                "status": "O",
+                "formula": "RWA epochs / R epochs x 100",
+                "crm": null
+            },
+            { "id": "II.1.F.1", "label": "Obstructive apneas", "status": "R", "crm": "respiratory.obstructive_apneas" },
+            { "id": "II.1.F.2", "label": "Mixed apneas", "status": "R", "crm": null },
+            { "id": "II.1.F.3", "label": "Central apneas", "status": "R", "crm": "respiratory.central_apneas" },
+            { "id": "II.1.F.4", "label": "Hypopneas", "status": "R", "crm": "respiratory.hypopneas" },
+            { "id": "II.1.F.5", "label": "Obstructive hypopneas", "status": "O", "crm": null },
+            { "id": "II.1.F.6", "label": "Central hypopneas", "status": "O", "crm": null },
+            {
+                "id": "II.1.F.7",
+                "label": "Apneas + hypopneas",
+                "status": "R",
+                "crm": "derive:obstructive_apneas + central_apneas + hypopneas"
+            },
+            {
+                "id": "II.1.F.8",
+                "label": "Apnea index",
+                "status": "R",
+                "formula": "(OA + CA + MA) x 60 / TST",
+                "crm": "derive:(obstructive_apneas + central_apneas) / (stats.TST/60)"
+            },
+            {
+                "id": "II.1.F.9",
+                "label": "Hypopnea index",
+                "status": "R",
+                "formula": "hypopneas x 60 / TST",
+                "crm": "derive:hypopneas / (stats.TST/60)"
+            },
+            {
+                "id": "II.1.F.10",
+                "label": "AHI",
+                "status": "R",
+                "formula": "(apneas + hypopneas) x 60 / TST",
+                "crm": "respiratory.ahi"
+            },
+            { "id": "II.1.F.11", "label": "Obstructive AHI", "status": "O", "crm": null },
+            {
+                "id": "II.1.F.12",
+                "label": "Central apnea index",
+                "status": "O",
+                "formula": "CA x 60 / TST",
+                "crm": "derive:central_apneas / (stats.TST/60)"
+            },
+            { "id": "II.1.F.13", "label": "Central AHI", "status": "O", "crm": null },
+            { "id": "II.1.F.14", "label": "RERAs", "status": "O", "crm": null },
+            { "id": "II.1.F.15", "label": "RERA index", "status": "O", "crm": null },
+            {
+                "id": "II.1.F.16",
+                "label": "RDI",
+                "status": "O",
+                "formula": "(apneas + hypopneas + RERAs) x 60 / TST",
+                "crm": null
+            },
+            {
+                "id": "II.1.F.17",
+                "label": "Desaturations >=3% / >=4%",
+                "status": "O",
+                "crm": "spo2.desaturations_3|spo2.desaturations_4"
+            },
+            { "id": "II.1.F.18", "label": "ODI 3% / 4%", "status": "O", "crm": "spo2.odi3|spo2.odi4" },
+            { "id": "II.1.F.19", "label": "Mean SaO2", "status": "R", "crm": "spo2.mean" },
+            { "id": "II.1.F.20", "label": "Time below SpO2 threshold", "status": "R", "crm": "spo2.t90_minutes" },
+            { "id": "II.1.F.21", "label": "Minimum SpO2 in sleep", "status": "R", "crm": "spo2.min" },
+            { "id": "II.1.F.22", "label": "Hypoventilation (diagnostic)", "status": "adult O, child R", "crm": null },
+            { "id": "II.1.F.23", "label": "Hypoventilation (PAP titration)", "status": "O", "crm": null },
+            { "id": "II.1.F.24", "label": "Cheyne-Stokes breathing (adult)", "status": "R", "crm": null },
+            { "id": "II.1.F.25", "label": "CSB duration or count", "status": "O", "crm": null },
+            { "id": "II.1.F.26", "label": "Periodic breathing (child)", "status": "R", "crm": null },
+            { "id": "II.1.F.27", "label": "Snoring", "status": "adult O, child R", "crm": null },
+            { "id": "II.1.G.1", "label": "Findings related to sleep diagnoses", "status": "R", "crm": null },
+            { "id": "II.1.G.2", "label": "EEG abnormalities", "status": "R", "crm": null },
+            { "id": "II.1.G.3", "label": "ECG abnormalities", "status": "R", "crm": null },
+            { "id": "II.1.G.4", "label": "Behavioral observations", "status": "R", "crm": null },
+            { "id": "II.1.G.5", "label": "Hypnogram", "status": "R", "crm": "hypnogram" }
+        ],
+        "mslt_mwt_per_trial": [
+            "lights out",
+            "lights on",
+            "TST min",
+            "sleep latency min",
+            "stage R latency min",
+            "minutes N1/N2/N3/R"
+        ],
+        "mslt_mwt_patient": [
+            "pre-study data (diary, actigraphy, PAP download)",
+            "medications",
+            "TST on preceding PSG",
+            "SOREMP on preceding PSG",
+            "relevant ECG/EEG/behavior abnormalities"
+        ]
+    }
+}

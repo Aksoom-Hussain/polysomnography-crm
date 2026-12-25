@@ -1,0 +1,275 @@
+"""Synthetic-signal checks for the AASM scoring rules in analyze.py.
+
+Run: .venv/bin/python test_analyze.py
+"""
+
+import numpy as np
+
+import analyze as az
+
+W, N1, N2, N3, R = 0, 1, 2, 3, 4
+
+
+def test_sleep_stats_follow_ii_1_b():
+    # 2 epochs wake, 4 N2, 2 REM, 2 wake at the end; lights out after epoch 1
+    hypno = np.array([W, W, N2, N2, N2, N2, R, R, W, W])
+    s = az.sleep_stats(hypno, 1, 10)
+    assert s["TRT"] == 4.5 and s["TST"] == 3.0
+    assert s["SOL"] == 0.5  # one wake epoch after lights out
+    assert s["Lat_REM"] == 2.0  # from sleep onset, not from lights out (II.1.B.6)
+    assert s["WASO"] == 1.0  # includes wake after the final awakening (II.1.B.7)
+    assert round(s["SE"], 1) == 66.7
+
+
+def test_events_count_when_they_start_or_end_in_sleep():
+    stage = np.array([W] * 30 + [N2] * 30)
+    assert az.in_sleep(stage, 20, 35)  # ends in sleep
+    assert not az.in_sleep(stage, 0, 25)
+    stage[:5] = -1  # outside lights out-on never counts
+    assert not az.in_sleep(stage, 0, 3)
+
+
+def test_apnea_types():
+    present, absent = np.ones(20), np.zeros(20)
+    assert az.classify_apnea(present) == "obstructive_apnea"
+    assert az.classify_apnea(absent) == "central_apnea"
+    assert az.classify_apnea(np.r_[absent[:8], present[:12]]) == "mixed_apnea"
+
+
+def breathing(seconds, amp):
+    """1 Hz flow envelope: amp per second."""
+    return np.asarray(amp, dtype=float) * np.ones(seconds)
+
+
+def test_respiratory_rules():
+    n = 600
+    stage = np.full(n, N2)
+    flow = np.ones(n)
+    flow[200:215] = 0.05  # 15 s apnea on both sensors
+    flow[300:320] = 0.5  # 20 s, 50% drop: hypopnea if a desaturation follows
+    flow[400:420] = 0.5  # same drop, no desaturation, but an arousal right after
+    flow[500:505] = 0.05  # too short to score
+    spo2 = np.full(n, 97.0)
+    spo2[315:330] = 93.0  # 4% fall
+    effort = np.ones(n)
+    arousals = [{"start": 421, "duration": 4}]
+    stats = {"TST": 10.0, "TRT": 10.0, "REM": 0.0, "N1": 0.0, "N2": 10.0, "N3": 0.0}
+
+    events, skipped = az.detect_respiratory(flow, flow, effort, spo2, stage, arousals)
+    s = az.respiratory_summary(events, stats, "adult", skipped)
+    kinds = [(e["type"], e["start"]) for e in events]
+    assert ("obstructive_apnea", 200) in kinds
+    assert ("hypopnea", 300) in kinds and ("hypopnea", 400) in kinds
+    assert len(events) == 3
+    assert s["hypopneas"] == 2 and s["hypopneas_4"] == 1  # arousal counts for 1A only
+    assert s["ahi"] == 18.0 and s["ahi_4"] == 12.0  # per hour of the 10 min TST
+
+    no_arousal = az.detect_respiratory(flow, flow, effort, spo2, stage, [])[0]
+    assert [e["start"] for e in no_arousal if e["type"] == "hypopnea"] == [300]  # deleting the arousal drops 1A
+
+    stage[:] = W
+    events, skipped = az.detect_respiratory(flow, flow, effort, spo2, stage, arousals)
+    assert events == [] and skipped == 3
+
+
+def test_arousals_need_prior_sleep_and_rem_chin():
+    n = 200
+    rel = np.full(n, 0.1)
+    rel[100:105] = 0.5  # 5 s shift
+    rel[150:152] = 0.5  # 2 s: too short
+    stage = np.full(n, N2)
+    got = az.detect_arousals(rel, stage)
+    assert [a["start"] for a in got] == [100]
+
+    stage[:] = R
+    assert az.detect_arousals(rel, stage) == []  # REM without chin EMG
+    chin = np.full(n, 5.0)
+    chin[101:103] = 20.0
+    assert [a["start"] for a in az.detect_arousals(rel, stage, chin)] == [100]
+
+    stage[:] = N2
+    stage[95:100] = W  # less than 10 s of sleep before it
+    assert az.detect_arousals(rel, stage) == []
+
+
+def test_desaturations_have_no_long_minimum():
+    spo2 = np.full(400, 96.0)
+    spo2[200:203] = 92.0  # 3 s, 4% fall
+    stage = np.full(400, N2)
+    assert az.desaturations(spo2, stage, 3) == [(200, 203)]
+    assert az.desaturations(spo2, stage, 4) == [(200, 203)]
+
+
+def test_leg_movement_onset_and_offset():
+    sf = 200
+    rng = np.random.default_rng(0)
+    x = rng.normal(0, 2, sf * 60)
+    t = np.arange(len(x)) / sf
+    burst = (t >= 10) & (t < 12)
+    x[burst] += 60 * np.sin(2 * np.pi * 40 * t[burst])
+    lms, rest = az.leg_activity(x, sf)
+    assert len(lms) == 1
+    start, end = lms[0]
+    assert abs(start - 10) < 0.3 and abs(end - 12) < 0.5
+    assert rest < 10
+
+
+def test_plm_series_and_respiratory_exclusion():
+    lms = [{"start": s, "duration": 1.0} for s in (0, 20, 40, 60, 200, 300)]
+    assert [p["start"] for p in az.plm_series(lms)] == [0, 20, 40, 60]
+    assert az.plm_series(lms[:3]) == []
+
+    stage = np.full(400, N2)
+    legs_events = []
+    sf = 200
+    t = np.arange(sf * 400) / sf
+    x = np.random.default_rng(1).normal(0, 2, len(t))
+    for s in (100, 120, 140, 160):
+        burst = (t >= s) & (t < s + 1)
+        x[burst] += 60 * np.sin(2 * np.pi * 40 * t[burst])
+    events, movement = az.score_leg_movements([("PLM l", x, sf)], stage, legs_events, [])
+    s = az.plm_summary(movement, events, [{"start": 120, "duration": 3}], 1.0)
+    assert s["plm"] == 4 and s["plmi"] == 4.0 and s["plm_arousals"] == 1
+    resp = [{"start": 139, "duration": 3}]
+    events, movement = az.score_leg_movements([("PLM l", x, sf)], stage, resp, [])
+    assert movement["excluded_respiratory"] == 1 and events == []  # the gap breaks the series
+
+
+def test_flat_channels():
+    assert az.is_flat(np.zeros(4 * 3600), 4)
+    railed = np.full(32 * 3600, 999.97)
+    railed[:1000] = np.sin(np.arange(1000))
+    assert az.is_flat(railed, 32)
+    slow = np.repeat(np.tile([97.0, 96.0, 98.0], 40), 4 * 60)  # SpO2 holding a value for a minute at a time
+    assert not az.is_flat(slow, 4)
+
+
+def test_epoch_edits_override_the_automatic_stage():
+    labels, edited = az.apply_epoch_edits(["WAKE", "N1", "N2"], {"0": "N2", "1": "N1", "9": "REM", "2": "BAD"})
+    assert labels == ["N2", "N1", "N2"] and edited == [0]  # no-op, out of range and unknown stages ignored
+
+
+def test_event_edits_delete_overlapping_and_add_manual():
+    stage = np.full(600, N2)
+    stage[300:330] = R
+    auto = [
+        {"type": "hypopnea", "start": 100, "duration": 15, "stage": "N2", "rules": ["1A"]},
+        {"type": "obstructive_apnea", "start": 200, "duration": 12, "stage": "N2"},
+    ]
+    edits = {
+        "deleted": [{"type": "hypopnea", "start": 104, "duration": 15}, {"type": "hypopnea", "start": 200, "duration": 12}],
+        "added": [{"type": "hypopnea", "start": 305, "duration": 14.6, "drop": 4}, {"type": "plm", "start": 1, "duration": 2}],
+    }
+    out = az.apply_event_edits(auto, az.RESPIRATORY_TYPES, edits, stage)
+    assert [(e["type"], e["start"]) for e in out] == [("obstructive_apnea", 200), ("hypopnea", 305)]  # same type only
+    manual = out[1]
+    assert manual["source"] == "manual" and manual["stage"] == "REM" and manual["duration"] == 15
+    assert manual["rules"] == ["1A", "1B"]
+    stats = {"TST": 60.0, "TRT": 60.0, "REM": 30.0, "N1": 0.0, "N2": 30.0, "N3": 0.0}
+    s = az.respiratory_summary(out, stats, "adult", 0)
+    assert s["ahi"] == 2.0 and s["ahi_rem"] == 2.0 and s["ahi_nrem"] == 2.0
+
+
+def test_cheyne_stokes():
+    centrals = [{"start": s} for s in range(0, 60 * 60, 60)]  # one central event per minute
+    assert az.cheyne_stokes(centrals, 1.0, 3.0)["present"]
+    assert not az.cheyne_stokes(centrals, 1.0, 1.5)["present"]  # needs >=2 h of monitoring
+
+
+def test_heart_rate_rules():
+    hr = np.full(300, 60.0)
+    hr[100:140] = 100.0  # 40 s above 90
+    hr[200:220] = 35.0  # 20 s below 40: not sustained
+    stage = np.full(300, N2)
+    out, events = az.score_heart_rate(hr, stage, 50)
+    assert out["tachycardia"] == {"episodes": 1, "extreme": 100.0}
+    assert out["bradycardia"]["episodes"] == 0
+    assert out["recording_min"] == 35.0 and out["recording_max"] == 100.0
+    out, _ = az.score_heart_rate(hr, stage, 10)
+    assert "tachycardia" not in out  # adult-only rule
+
+
+def test_microstructure_splits_n2_and_n3():
+    import mne
+
+    sf, rng = 256, np.random.default_rng(0)
+    hypno = np.array([N2] * 10 + [N3] * 10 + [-1] * 2)  # last minute is outside lights out-on
+    t = np.arange(len(hypno) * az.EPOCH * sf) / sf
+    eeg = rng.normal(0, 4, t.size)
+    n2 = t < 300
+    for i, start in enumerate(np.arange(5, 300, 15)):  # a 1 s spindle every 15 s in N2, 12 and 14.5 Hz in turn
+        burst = (t >= start) & (t < start + 1)
+        hz = 12 if i % 2 else 14.5
+        eeg[burst] += 30 * np.sin(2 * np.pi * hz * t[burst]) * np.hanning(burst.sum())
+    n3 = (t >= 300) & (t < 600)
+    eeg[n3] += 80 * np.sin(2 * np.pi * 0.8 * t[n3])  # 160 µV peak-to-peak slow waves
+    raw = mne.io.RawArray(np.vstack([eeg, eeg]) * 1e-6, mne.create_info(["F4-M1", "C4-M1"], sf, "eeg"), verbose=False)
+
+    out = az.microstructure(raw, hypno, ["F4-M1", "C4-M1"], "C4-M1", "F4-M1", None, None, [])
+    sp, sw = out["spindles"], out["slow_waves"]
+    assert sp["channel"] == "C4-M1" and set(sp["channels"]) == {"F4-M1", "C4-M1"}
+    assert sp["stages"]["N2"]["count"] >= 15 and sp["stages"]["N3"]["count"] <= 2
+    assert sp["stages"]["N2"]["minutes"] == 5.0
+    assert sp["stages"]["N2"]["density"] == round(sp["stages"]["N2"]["count"] / 5, 2)
+    assert 12 <= sp["stages"]["N2"]["frequency_hz"] <= 14.5
+    assert 0.5 <= sp["stages"]["N2"]["duration_s"] <= 2
+    assert sw["channel"] == "F4-M1"
+    assert sw["stages"]["N3"]["count"] > 100 and sw["stages"]["N2"]["count"] == 0
+    assert abs(sw["stages"]["N3"]["frequency_hz"] - 0.8) < 0.2
+    assert sw["stages"]["N3"]["slope_uv_s"] > 0 and sw["stages"]["N2"]["slope_uv_s"] is None
+    assert sp["count"] == sp["stages"]["N2"]["count"] + sp["stages"]["N3"]["count"]
+    slow, fast = sp["subtypes"]["slow"]["N2"], sp["subtypes"]["fast"]["N2"]
+    assert slow["count"] >= 7 and fast["count"] >= 7
+    assert slow["count"] + fast["count"] == sp["stages"]["N2"]["count"]
+    assert slow["frequency_hz"] < 13 <= fast["frequency_hz"]
+    assert out["excluded_nrem_minutes"] == 0
+
+    # an arousal over the first half of N2 removes its time and its spindles
+    cut = az.microstructure(raw, hypno, ["F4-M1", "C4-M1"], "C4-M1", "F4-M1", None, None,
+                            [{"start": 0, "duration": 150}])
+    assert cut["excluded_nrem_minutes"] == 2.5
+    assert cut["spindles"]["stages"]["N2"]["minutes"] == 2.5
+    assert cut["spindles"]["stages"]["N2"]["count"] <= sp["stages"]["N2"]["count"] // 2 + 1
+
+
+def test_coupling_finds_spindles_on_the_up_state():
+    import mne
+
+    sf = 256
+    hypno = np.array([N3] * 10)
+    t = np.arange(len(hypno) * az.EPOCH * sf) / sf
+    eeg = np.random.default_rng(1).normal(0, 3, t.size) + 80 * np.cos(2 * np.pi * 0.8 * t)
+    for peak in np.arange(1.25, t[-1] - 1, 1 / 0.8):  # a 14 Hz burst on every positive peak
+        burst = np.abs(t - peak) < 0.25
+        eeg[burst] += 20 * np.sin(2 * np.pi * 14 * t[burst]) * np.hanning(burst.sum())
+    raw = mne.io.RawArray(eeg[None] * 1e-6, mne.create_info(["C4-M1"], sf, "eeg"), verbose=False)
+
+    out = az.microstructure(raw, hypno, ["C4-M1"], "C4-M1", "C4-M1", None, None, [])
+    c = out["coupling"]["stages"]["N3"]
+    assert c["count"] > 100
+    assert abs(c["phase_deg"]) < 45, c
+    assert c["vector_length"] > 0.5, c
+
+
+def test_swa_dissipation_compares_first_and_last_nrem_period():
+    import mne
+
+    sf = 128
+    hypno = np.array([N3] * 20 + [4] * 4 + [N3] * 20)
+    t = np.arange(len(hypno) * az.EPOCH * sf) / sf
+    amp = np.where(t < 20 * az.EPOCH, 100, 50)  # delta halves in amplitude: power drops to a quarter
+    eeg = amp * np.sin(2 * np.pi * 1.5 * t) + np.random.default_rng(2).normal(0, 2, t.size)
+    raw = mne.io.RawArray(eeg[None] * 1e-6, mne.create_info(["F4-M1"], sf, "eeg"), verbose=False)
+
+    out = az.swa_dissipation(raw, "F4-M1", hypno, [])
+    assert 3.5 < out["ratio"] < 4.5 and 70 < out["drop_pct"] < 80, out
+    assert out["epochs"] == [20, 20]
+    assert az.swa_dissipation(raw, "F4-M1", np.array([N3] * 44), [])["ratio"] is None
+
+
+if __name__ == "__main__":
+    tests = [f for name, f in sorted(globals().items()) if name.startswith("test_")]
+    for t in tests:
+        t()
+        print("ok", t.__name__)
+    print(f"{len(tests)} checks passed")

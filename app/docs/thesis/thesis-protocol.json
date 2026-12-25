@@ -1,0 +1,360 @@
+{
+    "source": {
+        "title": "Study of Sleep Spindles and Slow Wave Characteristics in OSA Phenotypes Based on Excessive Daytime Sleepiness",
+        "type": "MD (Physiology) thesis protocol",
+        "institution": "AIIMS New Delhi",
+        "submitted": "2026-06-08",
+        "term": {
+            "start": "2026-07",
+            "end": "2028-05"
+        },
+        "status": "awaiting ethics clearance"
+    },
+    "design": {
+        "type": "cross-sectional observational",
+        "sample_size": 30,
+        "intervention": false
+    },
+    "groups": [
+        {
+            "key": "sleepy_osa",
+            "label": "Sleepy OSA",
+            "n": 15,
+            "rule": {
+                "mslt_msl_min_lte": 8
+            }
+        },
+        {
+            "key": "non_sleepy_osa",
+            "label": "Non-Sleepy OSA",
+            "n": 15,
+            "rule": {
+                "mslt_msl_min_gt": 8
+            }
+        }
+    ],
+    "phenotype_conflict": "p.38 text adds 'and/or ESS >10 / <=10'; protocol form, flowchart and p.40 use MSL only. CRM allocates on MSL only.",
+    "eligibility": {
+        "inclusion": {
+            "age_years": [18, 65],
+            "sex": ["male", "female"],
+            "icsd3tr_osa": true,
+            "ahi_gte": 15,
+            "ahi_source": "overnight Level I PSG",
+            "ahi_rule": null
+        },
+        "exclusion": {
+            "ahi_lt": 15,
+            "bmi_gt": 30,
+            "diagnoses": [
+                "anxiety",
+                "depression",
+                "neurodegenerative disorder",
+                "restless legs syndrome",
+                "periodic limb movement disorder",
+                "narcolepsy",
+                "insomnia"
+            ],
+            "medications": ["benzodiazepines", "opioids", "antidepressants", "antipsychotics"],
+            "substances": ["recreational drugs", "alcohol"],
+            "shift_work": true
+        },
+        "open_questions": [
+            "ahi_rule: VIII.1.D.1A (respiratory.ahi) or VIII.1.D.1B (respiratory.ahi_4)",
+            "PLMS exclusion threshold (plm.plmi) not defined",
+            "handling of MSL <=8 with >=2 SOREMPs given narcolepsy exclusion"
+        ]
+    },
+    "schedule": [
+        {
+            "when": "screening",
+            "items": ["history", "stop_bang", "informed_consent", "sleep_diary_actigraphy_1wk"]
+        },
+        {
+            "when": "day1 20:00",
+            "items": ["level1_psg"]
+        },
+        {
+            "when": "day2 07:00",
+            "items": ["lights_on", "fasting_blood_5ml", "ess", "fss"]
+        },
+        {
+            "when": "day2",
+            "items": ["mslt"]
+        }
+    ],
+    "psg": {
+        "device": "SOMNOscreen plus (SOMNOmedics)",
+        "software": "DOMINO",
+        "export": "EDF",
+        "sampling_hz": 512,
+        "eeg": ["F3-M2", "C3-M2", "O1-M2", "F4-M1", "C4-M1", "O2-M1"],
+        "other": [
+            "EOG E1/E2",
+            "chin EMG x3",
+            "ECG lead II",
+            "leg EMG anterior tibialis",
+            "thoracic belt",
+            "abdominal belt",
+            "nasal pressure",
+            "thermistor",
+            "SpO2",
+            "snore",
+            "infrared video"
+        ]
+    },
+    "mslt": {
+        "naps": 5,
+        "times": ["09:00", "11:00", "13:00", "15:00", "17:00"],
+        "nap_max_min": 20,
+        "no_sleep_latency_min": 20,
+        "sleep_onset": "first 30 s epoch of any sleep stage",
+        "first_nap_after_lights_on_h": 2,
+        "montage": ["F3-A2", "C3-A2", "O1-A2", "EOG", "chin EMG", "ECG"],
+        "prerequisites": {
+            "psg_tst_min_gte": 360,
+            "diary_actigraphy_weeks_gte": 1,
+            "no_caffeine_after": "07:00",
+            "wake_time": ["07:00", "08:00"]
+        },
+        "outputs": ["per-nap latency", "per-nap REM latency", "mean sleep latency", "SOREMP count"],
+        "crm": "mslt_naps (per nap); summary: mean_sleep_latency, soremps, group"
+    },
+    "endpoints": {
+        "_crm": "path into studies.analysis; null = not produced yet",
+        "macro": [
+            {
+                "key": "tst",
+                "label": "Total sleep time (min)",
+                "crm": "stats.TST"
+            },
+            {
+                "key": "se",
+                "label": "Sleep efficiency (%)",
+                "crm": "stats.SE"
+            },
+            {
+                "key": "pct_n1",
+                "label": "% N1",
+                "crm": "stats.%N1"
+            },
+            {
+                "key": "pct_n2",
+                "label": "% N2",
+                "crm": "stats.%N2"
+            },
+            {
+                "key": "pct_n3",
+                "label": "% N3",
+                "crm": "stats.%N3"
+            },
+            {
+                "key": "pct_r",
+                "label": "% R",
+                "crm": "stats.%REM"
+            },
+            {
+                "key": "ari",
+                "label": "Arousal index (/h)",
+                "crm": "arousals.index"
+            }
+        ],
+        "micro": [
+            {
+                "key": "spindle_density",
+                "stages": ["N2", "N3"],
+                "unit": "/min",
+                "yasa": "spindles_detect count / stage minutes",
+                "crm": "microstructure.spindles.stages.<stage>.density"
+            },
+            {
+                "key": "spindle_duration",
+                "stages": ["N2", "N3"],
+                "unit": "s",
+                "yasa": "spindles_detect summary Duration",
+                "crm": "microstructure.spindles.stages.<stage>.duration_s"
+            },
+            {
+                "key": "spindle_peak_frequency",
+                "stages": ["N2", "N3"],
+                "unit": "Hz",
+                "yasa": "spindles_detect summary Frequency",
+                "crm": "microstructure.spindles.stages.<stage>.frequency_hz"
+            },
+            {
+                "key": "sw_density",
+                "stages": ["N2", "N3"],
+                "unit": "/min",
+                "yasa": "sw_detect count / stage minutes",
+                "crm": "microstructure.slow_waves.stages.<stage>.density"
+            },
+            {
+                "key": "sw_slope",
+                "stages": ["N2", "N3"],
+                "unit": "uV/s",
+                "yasa": "sw_detect summary Slope",
+                "crm": "microstructure.slow_waves.stages.<stage>.slope_uv_s"
+            },
+            {
+                "key": "sw_frequency",
+                "stages": ["N2", "N3"],
+                "unit": "Hz",
+                "yasa": "sw_detect summary Frequency",
+                "crm": "microstructure.slow_waves.stages.<stage>.frequency_hz"
+            },
+            {
+                "key": "delta_power",
+                "stages": ["N2", "N3"],
+                "unit": "unspecified (absolute or relative)",
+                "yasa": "bandpower Delta 0.5-4 Hz",
+                "crm": "bandpower.N2.Delta, bandpower.N3.Delta (relative)"
+            }
+        ],
+        "micro_requirements": ["manual hypnogram as input", "channel per metric fixed in protocol"],
+        "biomarkers": [
+            {
+                "key": "il6",
+                "label": "IL-6",
+                "method": "ELISA",
+                "crm": "studies.biomarkers.il6"
+            },
+            {
+                "key": "il8",
+                "label": "IL-8",
+                "method": "ELISA",
+                "crm": "studies.biomarkers.il8"
+            },
+            {
+                "key": "tnf_alpha",
+                "label": "TNF-alpha",
+                "method": "ELISA",
+                "crm": "studies.biomarkers.tnf_alpha"
+            },
+            {
+                "key": "fbg",
+                "label": "Fasting blood glucose",
+                "crm": "studies.biomarkers.fasting_glucose"
+            },
+            {
+                "key": "lipid_profile",
+                "label": "Lipid profile",
+                "crm": "studies.biomarkers.{total_cholesterol,triglycerides,hdl,ldl,vldl}"
+            }
+        ],
+        "covariates": [
+            {
+                "key": "ess_total",
+                "crm": "questionnaires[instrument=ess].total"
+            },
+            {
+                "key": "fss_total",
+                "crm": "questionnaires[instrument=fss].total"
+            },
+            {
+                "key": "stop_bang_total",
+                "crm": "questionnaires[instrument=stop_bang].total"
+            },
+            {
+                "key": "mslt_msl",
+                "crm": "mslt summary mean_sleep_latency"
+            },
+            {
+                "key": "soremp_count",
+                "crm": "mslt summary soremps"
+            },
+            {
+                "key": "ahi",
+                "crm": "respiratory.ahi"
+            }
+        ]
+    },
+    "instruments": {
+        "stop_bang": {
+            "items": [
+                "snoring",
+                "tired",
+                "observed_apnea",
+                "pressure",
+                "bmi_gt_35",
+                "age_gt_50",
+                "neck_gte_40cm",
+                "male"
+            ],
+            "item_scale": [0, 1],
+            "total": [0, 8],
+            "bands_from_developer_not_protocol": {
+                "low": [0, 2],
+                "intermediate": [3, 4],
+                "high": [5, 8]
+            },
+            "administered": "screening",
+            "licence": {
+                "status": "granted",
+                "by": "developer, email",
+                "date": "2026-06-08",
+                "mode": "paper"
+            }
+        },
+        "ess": {
+            "items": 8,
+            "item_scale": [0, 3],
+            "total": [0, 24],
+            "eds_threshold_gt": 10,
+            "administered": "day2 morning",
+            "copyright_notice": "ESS © MW Johns 1990-1997. Used under License.",
+            "licence": {
+                "status": "licensed",
+                "by": "Mapi Research Trust",
+                "ref": "Special Terms No 138461",
+                "date": "2026-06-07",
+                "mode": "paper",
+                "languages": ["en-IN", "hi-IN"],
+                "patients_per_year": 60,
+                "ecoa_allowed": false,
+                "ecoa_requires": "screenshot approval via ePROVIDE"
+            }
+        },
+        "fss": {
+            "items": 9,
+            "item_scale": [1, 7],
+            "total": [9, 63],
+            "scoring": "sum",
+            "fatigue_threshold_gte": 36,
+            "recall": "past week",
+            "all_items_required": true,
+            "administered": "day2 morning",
+            "licence": {
+                "status": "pending",
+                "requested": "2026-06-08",
+                "mode": "paper"
+            }
+        }
+    },
+    "statistics": {
+        "descriptive": {
+            "normal": "mean ± SD",
+            "non_normal": "median (IQR)",
+            "categorical": "n (%)"
+        },
+        "normality": "Shapiro-Wilk",
+        "between_groups": {
+            "parametric": "unpaired t-test",
+            "non_parametric": "Mann-Whitney U"
+        },
+        "correlation": {
+            "parametric": "Pearson r",
+            "non_parametric": "Spearman rho",
+            "pairs": "EEG spectral parameters x sleepiness measures"
+        },
+        "alpha": 0.05,
+        "tails": 2
+    },
+    "data_handling": {
+        "identity": "coded subject number only",
+        "access": "study investigators; AIIMS authorized personnel and ethics committee for review",
+        "publication": "aggregate, de-identified",
+        "results_to_participant": ["PSG report", "MSLT", "blood results"],
+        "withdrawal": "any time, no penalty",
+        "samples": "discarded per BMW Rules 2016, none stored"
+    }
+}

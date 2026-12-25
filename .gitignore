@@ -1,0 +1,5 @@
+*.edf
+*.EDF
+*.PDF
+*.pdf
+.DS_Store
