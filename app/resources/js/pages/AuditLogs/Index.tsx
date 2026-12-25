@@ -1,15 +1,7 @@
 import AppLayout from '../../layouts/AppLayout';
+import type { AuditEntry } from '../../types';
 
-type Log = {
-    id: number;
-    action: string;
-    ip: string | null;
-    created_at: string;
-    user?: { name: string; role: string };
-    study?: { subject_code: string };
-};
-
-export default function Index({ logs }: { logs: Log[] }) {
+export default function Index({ logs }: { logs: AuditEntry[] }) {
     return (
         <AppLayout title="Audit log">
             <h1 className="mb-1 text-xl font-semibold">Audit log</h1>
@@ -23,6 +15,7 @@ export default function Index({ logs }: { logs: Log[] }) {
                         <th className="px-4 py-2">Who</th>
                         <th className="px-4 py-2">Action</th>
                         <th className="px-4 py-2">Study</th>
+                        <th className="px-4 py-2">Account</th>
                         <th className="px-4 py-2">IP</th>
                     </tr>
                 </thead>
@@ -33,6 +26,7 @@ export default function Index({ logs }: { logs: Log[] }) {
                             <td className="px-4 py-2">{l.user ? `${l.user.name} (${l.user.role})` : 'system'}</td>
                             <td className="px-4 py-2 font-mono">{l.action}</td>
                             <td className="px-4 py-2 font-mono">{l.study?.subject_code ?? '—'}</td>
+                            <td className="px-4 py-2">{l.target_user?.name ?? '—'}</td>
                             <td className="px-4 py-2">{l.ip ?? '—'}</td>
                         </tr>
                     ))}

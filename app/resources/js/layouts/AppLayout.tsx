@@ -15,9 +15,12 @@ export default function AppLayout({ title, children }: { title: string; children
         <div className="min-h-screen bg-slate-50 text-slate-900">
             <Head title={title} />
             <header className="border-b border-slate-200 bg-white">
-                <div className="mx-auto flex max-w-7xl items-center gap-6 px-6 py-3 text-sm">
-                    <Link href="/studies" className="font-semibold">
+                <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-3 text-sm">
+                    <Link href="/dashboard" className="font-semibold">
                         {name}
+                    </Link>
+                    <Link href="/dashboard" className="text-slate-600 hover:text-slate-900">
+                        Dashboard
                     </Link>
                     <Link href="/patients" className="text-slate-600 hover:text-slate-900">
                         Patients
@@ -38,9 +41,9 @@ export default function AppLayout({ title, children }: { title: string; children
                             </Link>
                         </>
                     )}
-                    <span className="ml-auto text-slate-500">
-                        {auth?.name} · <span className="uppercase">{auth?.role}</span>
-                    </span>
+                    <Link href="/profile" className="ml-auto text-slate-600 hover:text-slate-900">
+                        {auth?.name} · <span className="capitalize">{auth?.role}</span>
+                    </Link>
                     <Link
                         href="/logout"
                         method="post"

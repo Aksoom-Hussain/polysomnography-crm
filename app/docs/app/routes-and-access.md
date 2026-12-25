@@ -7,6 +7,9 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | --- | --- | --- | --- |
 | GET/POST | /login | sessions.Create / Store | guests |
 | POST | /logout | sessions.Destroy | any user |
+| GET | /dashboard | dashboards.Show | any user; counts and codes only, over the studies the role may see; to-do list for admin/clinician, latest activity for admin |
+| GET, PUT | /profile | profiles.Show / Update | any user, own name, job title and department |
+| PUT | /profile/password | passwords.Update | any user; needs the current password, signs out other devices |
 | GET | /patients | patients.Index | all; researchers see patients with a research-ready study, by code only |
 | GET | /patients/{patient} | patients.Show | same; researchers get only the research-ready recordings, else 404 |
 | GET | /comparison?group_by= | comparisons.Index | all; same cohort rule as the thesis export |
@@ -30,6 +33,9 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | POST | /studies/{study}/deidentification | deidentifications.Store | admin |
 | POST, DELETE | /studies/{study}/consent | consents.Store / Destroy | admin, clinician |
 | GET, POST | /users | users.Index / Store | admin |
+| GET, PUT | /users/{user}/edit, /users/{user} | users.Edit / Update | admin; own role is locked |
+| PUT | /users/{user}/password | userpasswords.Update | admin, not for their own account |
+| POST, DELETE | /users/{user}/suspension | suspensions.Store / Destroy | admin, not for their own account |
 | GET | /audit | auditlogs.Index | admin |
 | GET | /api/version | routes/api.go | public |
 
@@ -42,6 +48,13 @@ it. Researchers get 404 (not 403) for studies they may not see.
 - `DeidentifyStudy`: admin.
 - `ExportStudy`: needs a de-identified copy; researcher also needs research-ready.
 - `FileFor(user)`: admin/clinician read the raw file, researchers the de-identified one.
+
+## Accounts and roles
+
+- The three roles are fixed in `models/user.go`; an administrator assigns them on `/users`. `models.Permissions` builds the "What each role can do" table by asking the policies, so add a row there when you add a policy.
+- `ManageUsers`, `ViewAuditLog`: admin.
+- `ChangeAccess(target)` (role, password reset, suspension): admin, never on their own account, so an administrator always remains.
+- `models.ActiveUsers` hides suspended accounts from sign-in and from open sessions. The user is loaded on each request, so a role change or suspension applies at once.
 
 ## Privacy rules that shape handlers
 

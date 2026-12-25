@@ -90,31 +90,17 @@ type Comparison struct {
 // Compare puts every patient in once, by their first diagnostic night: repeat nights of one person are not
 // independent, and a titration or split night measures treatment. Stats holds one entry per group for each metric.
 func Compare(ctx context.Context, user *models.User, by Grouping) (*Comparison, error) {
-	studies, err := ResearchStudies(ctx, user)
-	if err != nil {
-		return nil, err
-	}
-	subjects, err := Subjects(ctx, baselineNights(studies))
+	subjects, err := cohort(ctx, user)
 	if err != nil {
 		return nil, err
 	}
 
-	out := &Comparison{Groups: slices.Clone(by.Groups), Stats: map[string][]Stats{}, Patients: []ComparedPatient{}, LeftOut: []LeftOut{}}
-	groupOf := make([]int, len(subjects))
+	groups, groupOf := by.assign(subjects)
+	out := &Comparison{Groups: groups, Stats: map[string][]Stats{}, Patients: []ComparedPatient{}, LeftOut: []LeftOut{}}
 	for i := range subjects {
-		key := by.of(&subjects[i])
-		g := slices.IndexFunc(out.Groups, func(g Group) bool { return g.Key == key })
-		if g < 0 {
-			if g = slices.IndexFunc(out.Groups, func(g Group) bool { return g.Key == unknownGroup }); g < 0 {
-				out.Groups = append(out.Groups, Group{Key: unknownGroup, Label: "Not recorded"})
-				g = len(out.Groups) - 1
-			}
-		}
-		out.Groups[g].N++
-		groupOf[i] = g
 		out.Patients = append(out.Patients, ComparedPatient{
 			PatientID: *subjects[i].Study.PatientID, Code: subjects[i].patient, StudyID: subjects[i].Study.ID,
-			Group: out.Groups[g].Key, Values: map[string]*float64{},
+			Group: groups[groupOf[i]].Key, Values: map[string]*float64{},
 		})
 	}
 
@@ -137,6 +123,36 @@ func Compare(ctx context.Context, user *models.User, by Grouping) (*Comparison, 
 	}
 
 	return out, err
+}
+
+// cohort is the comparison's one row per patient.
+func cohort(ctx context.Context, user *models.User) ([]Subject, error) {
+	studies, err := ResearchStudies(ctx, user)
+	if err != nil {
+		return nil, err
+	}
+
+	return Subjects(ctx, baselineNights(studies))
+}
+
+// assign counts the subjects into the grouping's groups and gives each subject's index in them.
+func (by Grouping) assign(subjects []Subject) ([]Group, []int) {
+	groups := slices.Clone(by.Groups)
+	groupOf := make([]int, len(subjects))
+	for i := range subjects {
+		key := by.of(&subjects[i])
+		g := slices.IndexFunc(groups, func(g Group) bool { return g.Key == key })
+		if g < 0 {
+			if g = slices.IndexFunc(groups, func(g Group) bool { return g.Key == unknownGroup }); g < 0 {
+				groups = append(groups, Group{Key: unknownGroup, Label: "Not recorded"})
+				g = len(groups) - 1
+			}
+		}
+		groups[g].N++
+		groupOf[i] = g
+	}
+
+	return groups, groupOf
 }
 
 func baselineNights(studies []models.Study) []models.Study {

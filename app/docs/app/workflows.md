@@ -76,3 +76,19 @@ per group, a dot plot, and the patients side by side. It runs no significance
 tests: use the CSV and the statistics plan in `../thesis/README.md`. Admin and
 clinician also see who is left out and why. Slow wave-spindle phase is an angle,
 so it is in the CSV only.
+
+## 9. Dashboard
+
+`/dashboard` is the page after sign-in (`actions.BuildDashboard`). It shows
+counts and pseudonyms only, never identity. "Thesis groups" and "OSA severity"
+use the comparison cohort (section 8), against 15 patients per group; they do not
+check eligibility. "Data collected" counts patients by what is recorded on their
+first diagnostic night, consented or not. "Needs attention" lists failed or
+missing analyses, unlinked daytime tests, missing consent and pending
+de-identification.
+
+## 10. Accounts
+
+An administrator adds people on `/users` with a role and a temporary password,
+which they change on `/profile`. When someone leaves, suspend the account: open
+sessions end and the audit trail keeps their name.
