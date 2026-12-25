@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -308,4 +309,27 @@ func Subjects(ctx context.Context, studies []models.Study) ([]Subject, error) {
 	}
 
 	return out, nil
+}
+
+// PatientNights are the patient's overnight studies the user may see, oldest first.
+func PatientNights(ctx context.Context, patient *models.Patient, user *models.User) ([]Subject, error) {
+	nights := []models.Study{}
+	for _, s := range patient.VisibleStudies(user) {
+		if !s.IsNapStudy() {
+			nights = append(nights, s)
+		}
+	}
+	slices.SortFunc(nights, ByRecordingStart)
+
+	return Subjects(ctx, nights)
+}
+
+func hasBlood(s *Subject) bool {
+	for name, v := range s.blood {
+		if name != "collected_on" && v != nil {
+			return true
+		}
+	}
+
+	return false
 }

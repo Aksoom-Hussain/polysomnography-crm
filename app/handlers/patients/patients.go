@@ -85,7 +85,6 @@ func Show(r *web.Request) *web.Response {
 	studies := patient.VisibleStudies(user)
 	slices.SortFunc(studies, actions.ByRecordingStart)
 	recordings := make([]recording, len(studies))
-	overnight := []models.Study{}
 	action := "patient.view"
 	if user.SeesIdentity() {
 		action = "patient.view.identified"
@@ -95,15 +94,12 @@ func Show(r *web.Request) *web.Response {
 		if user.SeesIdentity() {
 			recordings[i].RecordedOn = &s.RecordedOn.Value
 		}
-		if !s.IsNapStudy() {
-			overnight = append(overnight, s)
-		}
 		if err := actions.Audit(r, action, &s); err != nil {
 			return web.Fail(err)
 		}
 	}
 
-	subjects, err := actions.Subjects(r, overnight)
+	subjects, err := actions.PatientNights(r, &patient, user)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -116,8 +112,14 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 
+	facts := actions.PatientFacts(subjects)
+	summary, err := actions.CurrentSummary(r, actions.SummarySubject{PatientID: &patient.ID, Scope: models.SummaryScope(user)}, facts)
+	if err != nil {
+		return web.Fail(err)
+	}
 	props := inertia.Props{
 		"patient": patient, "recordings": recordings, "nights": nights, "metrics": actions.Metrics,
+		"summary": summary, "canSummarize": facts != nil,
 	}
 	if user.SeesIdentity() {
 		props["identity"] = patient.Identity()

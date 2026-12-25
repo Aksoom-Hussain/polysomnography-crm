@@ -15,6 +15,7 @@ the thesis covariates, and exports one de-identified row per subject.
 - **Review**: signal viewer, hypnogram, epoch and event editing with full history.
 - **Report**: printable PSG report with body measurements, STOP-Bang/ESS/FSS scores, blood results, scanned forms and MSLT naps.
 - **Comparison**: all consented patients side by side, grouped by sleepiness, OSA severity, sex or BMI, one baseline night each.
+- **AI summaries** (optional): a language model on the same computer (Ollama; set `OLLAMA_MODEL` in `app/.env` to an installed model) words the results of a patient or a comparison; each sentence is checked against the data.
 - **Thesis export**: CSV of every endpoint per subject, no identifying data.
 
 ## Roles

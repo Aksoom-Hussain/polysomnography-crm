@@ -20,4 +20,5 @@ var All = []db.Migration{
 	{Name: "2026_12_10_000009_add_overnight_study_to_studies_table", Run: addOvernightStudyToStudiesTable},
 	{Name: "2026_12_25_000000_create_patients_table", Run: createPatientsTable},
 	{Name: "2026_12_25_000001_add_profile_to_users_table", Run: addProfileToUsersTable},
+	{Name: "2026_12_25_000002_create_ai_summaries_table", Run: createAISummariesTable},
 }

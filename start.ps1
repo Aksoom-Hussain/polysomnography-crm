@@ -95,6 +95,19 @@ while ($true) {
     Start-Sleep -Seconds 1
 }
 
+# Optional: writes the AI summaries. Cloud models are switched off, so patient data stays on this computer.
+$ollama = "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe"
+if (Get-NetTCPConnection -State Listen -LocalPort 11434 -ErrorAction SilentlyContinue) {
+    Write-Step 'Ollama is already running'
+} elseif (Test-Path $ollama) {
+    Write-Step 'Starting Ollama for AI summaries'
+    $env:OLLAMA_HOST = '127.0.0.1:11434'
+    $env:OLLAMA_NO_CLOUD = '1'
+    Start-Process $ollama -ArgumentList 'serve' -WindowStyle Hidden
+} else {
+    Write-Host 'Ollama is not installed, so AI summaries are off. Everything else works.' -ForegroundColor Yellow
+}
+
 Set-Location $app
 
 if (-not (Test-Path 'node_modules\.bin\concurrently.cmd')) {

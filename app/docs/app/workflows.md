@@ -93,3 +93,20 @@ de-identification.
 An administrator adds people on `/users` with a role and a temporary password,
 which they change on `/profile`. When someone leaves, suspend the account: open
 sessions end and the audit trail keeps their name.
+
+## 11. AI summaries
+
+The patient profile and `/comparison` have an "AI summary" panel. "Write summary" queues
+`WriteSummary`, which asks the local model (default `medgemma2`) for a short text.
+
+- The application does the reasoning: flags (severity, MSLT group, BMI and sleep-time limits), missing records, and
+  for comparisons the six measures that differ most (gap between group means over the pooled SD, used for order
+  only; measures that define the groups are left out). `actions/summary_facts.go`.
+- The model only words them, and for a patient picks which measures to look at first.
+- Every sentence is checked (`actions/summary_check.go`) and fails closed: each word must be a linking word or come
+  from the flags it is about, a night's flags count only for that night, and "higher" or "lower" must match the medians.
+  Unsupported sentences are removed. After three tries with nothing left, the summary fails.
+- Values on the panel come from the stored facts, not from the text. No statistical test is run.
+- A comparison needs two groups with two patients each.
+
+The text is a draft for the clinician. It is not part of the report or the thesis export.

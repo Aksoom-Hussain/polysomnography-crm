@@ -77,6 +77,15 @@ and the thesis group (only with all 5 naps; MSL <= 8 min = sleepy OSA).
 original_name, path, content_type, size`. PDF/JPEG/PNG/WebP up to 10 MB on the
 private disk. Admin and clinician only, because scans carry the patient name.
 
+## ai_summaries
+
+Drafts by the local language model (workflows.md, section 11). `patient_id` or `group_by`
+says what it is about; `scope` (`clinical` | `research`) which roles may read it;
+`status` (`queued`, `running`, `done`, `failed`), `error`, `model`. `facts` JSONB is everything the
+model was given (age, sex, flags, values; no name, code or date) and the source of every value shown.
+`overview` holds only sentences the facts support, `removed` counts the rest, `key_measures` lists labels from `facts`.
+The latest row is shown.
+
 ## audit_logs
 
 `user_id, study_id, target_user_id, action, ip, created_at`. Append-only (enforced by the

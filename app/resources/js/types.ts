@@ -68,6 +68,22 @@ export type MsltSummary = {
     group: 'sleepy_osa' | 'non_sleepy_osa' | null;
 };
 
+export type AISummary = {
+    status: 'queued' | 'running' | 'done' | 'failed';
+    error: string | null;
+    model: string;
+    overview: string | null;
+    key_measures: string[] | null;
+    removed: number;
+    outdated: boolean;
+    updated_at: string;
+    facts: {
+        columns: { label: string; detail: string; flags: { text: string }[] }[];
+        measures: { label: string; unit: string; values: string[]; medians: number[] }[];
+        notes: string[];
+    };
+};
+
 export type Account = {
     id: number;
     name: string;

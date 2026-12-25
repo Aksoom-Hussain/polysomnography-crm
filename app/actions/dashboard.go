@@ -172,14 +172,7 @@ func completeness(nights []Subject, user *models.User) []Group {
 		{"stop_bang", "STOP-Bang", has("stop_bang")},
 		{"ess", "Epworth (ESS)", has("ess")},
 		{"fss", "Fatigue (FSS)", has("fss")},
-		{"blood", "Blood results", func(s *Subject) bool {
-			for name, v := range s.blood {
-				if name != "collected_on" && v != nil {
-					return true
-				}
-			}
-			return false
-		}},
+		{"blood", "Blood results", hasBlood},
 		{"consent", "Research consent", func(s *Subject) bool { return s.Study.ResearchConsent }},
 		{"deidentified", "De-identified", func(s *Subject) bool { return s.Study.DeidentifiedPath != nil }},
 	}

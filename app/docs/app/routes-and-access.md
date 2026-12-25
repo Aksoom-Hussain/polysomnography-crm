@@ -12,6 +12,8 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | PUT | /profile/password | passwords.Update | any user; needs the current password, signs out other devices |
 | GET | /patients | patients.Index | all; researchers see patients with a research-ready study, by code only |
 | GET | /patients/{patient} | patients.Show | same; researchers get only the research-ready recordings, else 404 |
+| POST | /patients/{patient}/summary | patientsummaries.Store | viewers of the patient; queues `WriteSummary` |
+| POST | /comparison/summary | comparisonsummaries.Store | all, over their own cohort; queues `WriteSummary` |
 | GET | /comparison?group_by= | comparisons.Index | all; same cohort rule as the thesis export |
 | GET | /studies | studies.Index | all; researchers see only consented, de-identified studies |
 | POST | /studies | studies.Store | admin, clinician; EDF upload (up to 8 GB a request), files each under its patient and queues analysis |
@@ -60,5 +62,6 @@ it. Researchers get 404 (not 403) for studies they may not see.
 
 - Identity is decrypted only for `SeesIdentity()` users and never put in researcher props.
 - Raw recordings are never downloadable.
+- The language model must run on this computer (`support/ollama` refuses other addresses and cloud models) and gets no identity, code or date. Researchers have their own summaries, hidden as soon as the data behind them changes.
 - Age and sex reach researchers only as values in the thesis export, the comparison and the profile results (no birthdate, no dates).
 - ESS and FSS are paper-only under their licences: the UI takes item scores by number, never shows question text.

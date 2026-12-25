@@ -3,9 +3,10 @@ import { Fragment, useState } from 'react';
 
 import GroupPlot, { type ComparedPatient, type Group, type Stats } from '../../components/GroupPlot';
 import Icon from '../../components/Icon';
+import SummaryPanel from '../../components/SummaryPanel';
 import { PageHeader } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
-import { figure, metricsByCategory, metricTitle, type Metric } from '../../types';
+import { figure, metricsByCategory, metricTitle, type AISummary, type Metric } from '../../types';
 
 type Props = {
     groupBy: string;
@@ -17,9 +18,11 @@ type Props = {
         patients: ComparedPatient[];
         left_out: { patient_id: number; code: string; reason: string }[];
     };
+    summary: AISummary | null;
+    canSummarize: boolean;
 };
 
-export default function Index({ groupBy, groupings, metrics, comparison }: Props) {
+export default function Index({ groupBy, groupings, metrics, comparison, summary, canSummarize }: Props) {
     const { groups, stats, patients, left_out: leftOut } = comparison;
     const categories = metricsByCategory(metrics);
     const [selected, setSelected] = useState('ahi');
@@ -101,6 +104,15 @@ export default function Index({ groupBy, groupings, metrics, comparison }: Props
                     </ul>
                 </details>
             )}
+
+            <SummaryPanel
+                key={groupBy}
+                summary={summary}
+                canSummarize={canSummarize}
+                needs="This needs at least two groups with two patients each."
+                action="/comparison/summary"
+                data={{ group_by: groupBy }}
+            />
 
             {patients.length > 0 && (
                 <>

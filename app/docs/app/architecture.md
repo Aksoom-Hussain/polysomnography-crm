@@ -9,6 +9,7 @@ frontend and a Python analysis script called as a subprocess.
 - Database: PostgreSQL (`polysomnography`). Migrations in `database/migrations/`, registered in `migrations.go`.
 - Frontend: Inertia v3, React, TypeScript, Tailwind, built by Vite. Pages in `resources/js/pages/`, shared panels in `resources/js/components/`, types in `resources/js/types.ts`.
 - Analysis: `analysis/analyze.py` in its own venv `analysis/.venv` (YASA 0.8.1, MNE, SciPy). Tests: `analysis/test_analyze.py`.
+- AI summaries: Ollama on `127.0.0.1:11434` (`OLLAMA_URL`, `OLLAMA_MODEL`), called by the `WriteSummary` job through `support/ollama`. Optional; `start.cmd` starts it with cloud models off.
 - Run everything locally with `laravel dev` (Go server, queue worker, Vite). App on http://localhost:8000.
 
 ## Folders
@@ -19,7 +20,7 @@ frontend and a Python analysis script called as a subprocess.
 | `handlers/<resource>/` | One package per resource or sub-resource, CRUD verbs only |
 | `actions/` | Domain operations shared by handlers, jobs and commands (import, de-identify, analyse, audit, study links, scoring history) |
 | `models/` | Models plus their `auth.Ability` policies |
-| `jobs/` | `AnalyzeStudy`, `DeidentifyStudy` queued jobs |
+| `jobs/` | `AnalyzeStudy`, `DeidentifyStudy`, `WriteSummary` queued jobs |
 | `commands/` | `studies:import`, `studies:analyze` |
 | `support/edf/` | EDF/EDF+ header and signal reader, de-identifier, windowed min/max reader for the viewer |
 | `storage/edf/` | Raw and de-identified recordings (git-ignored, mode 0600) |

@@ -11,6 +11,7 @@ import (
 
 	"app/handlers/auditlogs"
 	"app/handlers/comparisons"
+	"app/handlers/comparisonsummaries"
 	"app/handlers/consents"
 	"app/handlers/dashboards"
 	"app/handlers/deidentifications"
@@ -18,6 +19,7 @@ import (
 	"app/handlers/overnightlinks"
 	"app/handlers/passwords"
 	"app/handlers/patients"
+	"app/handlers/patientsummaries"
 	"app/handlers/profiles"
 	"app/handlers/questionnaires"
 	"app/handlers/scoringedits"
@@ -54,7 +56,9 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Get("/patients", patients.Index)
 		route.Get("/patients/{patient}", patients.Show)
+		route.Post("/patients/{patient}/summary", patientsummaries.Store)
 		route.Get("/comparison", comparisons.Index)
+		route.Post("/comparison/summary", comparisonsummaries.Store)
 
 		route.Get("/studies", studies.Index)
 		// A night at 512 Hz is about 500 MB, and a patient has two or more recordings.

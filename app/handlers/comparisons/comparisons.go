@@ -22,7 +22,13 @@ func Index(r *web.Request) *web.Response {
 	i := max(0, slices.IndexFunc(actions.Groupings, func(g actions.Grouping) bool { return g.Key == query.GroupBy }))
 	grouping := actions.Groupings[i]
 
-	comparison, err := actions.Compare(r, models.CurrentUser(r), grouping)
+	user := models.CurrentUser(r)
+	comparison, err := actions.Compare(r, user, grouping)
+	if err != nil {
+		return web.Fail(err)
+	}
+	facts := actions.ComparisonFacts(comparison, grouping)
+	summary, err := actions.CurrentSummary(r, actions.SummarySubject{GroupBy: &grouping.Key, Scope: models.SummaryScope(user)}, facts)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -31,9 +37,11 @@ func Index(r *web.Request) *web.Response {
 	}
 
 	return inertia.Render("Comparison/Index", inertia.Props{
-		"groupBy":    grouping.Key,
-		"groupings":  actions.Groupings,
-		"metrics":    actions.Metrics,
-		"comparison": comparison,
+		"groupBy":      grouping.Key,
+		"groupings":    actions.Groupings,
+		"metrics":      actions.Metrics,
+		"comparison":   comparison,
+		"summary":      summary,
+		"canSummarize": facts != nil,
 	})
 }

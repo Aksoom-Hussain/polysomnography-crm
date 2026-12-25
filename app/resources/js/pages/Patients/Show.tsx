@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { Fragment, useEffect } from 'react';
 
+import SummaryPanel from '../../components/SummaryPanel';
 import { AnalysisBadge, IdentityCard, PageHeader, YesNo } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import {
@@ -11,6 +12,7 @@ import {
     minutes,
     PHENOTYPES,
     STUDY_TYPES,
+    type AISummary,
     type AnalysisSummary,
     type Metric,
     type MetricValues,
@@ -26,16 +28,30 @@ type Props = {
     nights: { study_id: number; subject_code: string; group: string | null; values: MetricValues }[];
     metrics: Metric[];
     otherPatients?: { id: number; label: string }[];
+    summary: AISummary | null;
+    canSummarize: boolean;
 };
 
-export default function Show({ patient, identity, recordings, nights, metrics, otherPatients }: Props) {
+export default function Show({
+    patient,
+    identity,
+    recordings,
+    nights,
+    metrics,
+    otherPatients,
+    summary,
+    canSummarize,
+}: Props) {
     const pending = recordings.some((r) => r.analysis_status === 'queued' || r.analysis_status === 'running');
     const codeOf = new Map(recordings.map((r) => [r.id, r.subject_code]));
     const categories = metricsByCategory(metrics.filter((m) => nights.some((n) => n.values[m.name] != null)));
 
     useEffect(() => {
         if (!pending) return;
-        const timer = setInterval(() => router.reload({ only: ['recordings', 'nights'] }), 5000);
+        const timer = setInterval(
+            () => router.reload({ only: ['recordings', 'nights', 'summary', 'canSummarize'] }),
+            5000,
+        );
         return () => clearInterval(timer);
     }, [pending]);
 
@@ -114,6 +130,13 @@ export default function Show({ patient, identity, recordings, nights, metrics, o
                     </tbody>
                 </table>
             </div>
+
+            <SummaryPanel
+                summary={summary}
+                canSummarize={canSummarize}
+                needs="Analyse an overnight study first. The summary is written from its results."
+                action={`/patients/${patient.id}/summary`}
+            />
 
             <h2 className="mb-1 text-lg font-semibold">Results by night</h2>
             <p className="mb-2 text-sm text-slate-500">
