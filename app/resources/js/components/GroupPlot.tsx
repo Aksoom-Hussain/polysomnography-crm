@@ -148,7 +148,7 @@ export default function GroupPlot({
                     </div>
                 )}
             </div>
-            <figcaption className="mt-1 text-xs text-slate-500">
+            <figcaption className="mt-1 text-xs text-slate-600">
                 Each dot is one patient. The line is the group median and the grey box spans the middle half (Q1 to Q3).
             </figcaption>
         </figure>

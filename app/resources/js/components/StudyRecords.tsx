@@ -1,16 +1,15 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm } from '@inertiajs/react';
 
-import { Link } from '@inertiajs/react';
-
-import type {
-    Attachment,
-    BiomarkerKey,
-    Biomarkers,
-    LinkedStudy,
-    MsltNap,
-    MsltSummary,
-    Questionnaire,
-    StudyLinks,
+import {
+    STUDY_TYPES,
+    type Attachment,
+    type BiomarkerKey,
+    type Biomarkers,
+    type LinkedStudy,
+    type MsltNap,
+    type MsltSummary,
+    type Questionnaire,
+    type StudyLinks,
 } from '../types';
 
 const MARKERS: [BiomarkerKey, string, string][] = [
@@ -62,16 +61,16 @@ export function BiomarkerPanel({
     };
 
     return (
-        <section className="mt-6 break-inside-avoid text-sm">
-            <h2 className="mb-2 text-sm font-semibold text-slate-600">
+        <section id="blood" className="scroll-mt-4 border-t border-slate-200 mt-8 pt-6 break-inside-avoid text-sm">
+            <h3 className="mb-2 text-lg font-semibold">
                 Blood results{biomarkers?.collected_on ? ` · collected ${biomarkers.collected_on}` : ''}
-            </h2>
+            </h3>
             <table className={`w-full ${canEdit ? 'hidden print:table' : ''}`}>
                 <tbody>
                     {MARKERS.map(([k, label, unit]) => (
                         <tr key={k} className="border-t border-slate-100">
-                            <td className="py-0.5">{label}</td>
-                            <td className="py-0.5 text-right">
+                            <td className="py-1.5">{label}</td>
+                            <td className="py-1.5 text-right">
                                 {biomarkers?.[k] != null ? `${biomarkers[k]} ${unit}` : '—'}
                             </td>
                         </tr>
@@ -79,7 +78,7 @@ export function BiomarkerPanel({
                 </tbody>
             </table>
             {canEdit && (
-                <form onSubmit={submit} className="grid grid-cols-2 gap-3 sm:grid-cols-5 print:hidden">
+                <form onSubmit={submit} className="entry grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                     <Input
                         label="Collected on"
                         type="date"
@@ -97,10 +96,7 @@ export function BiomarkerPanel({
                             onChange={(v) => form.setData(k, v)}
                         />
                     ))}
-                    <button
-                        disabled={form.processing}
-                        className="self-end rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
-                    >
+                    <button disabled={form.processing} className="self-end btn btn-primary">
                         Save blood results
                     </button>
                 </form>
@@ -136,10 +132,13 @@ export function MeasurementPanel({
     };
 
     return (
-        <section className="mt-6 break-inside-avoid text-sm">
-            <h2 className="mb-2 text-sm font-semibold text-slate-600">Body measurements</h2>
+        <section
+            id="measurements"
+            className="scroll-mt-4 border-t border-slate-200 mt-8 pt-6 break-inside-avoid text-sm"
+        >
+            <h3 className="mb-2 text-lg font-semibold">Body measurements</h3>
             {canEdit && (
-                <p className="mb-1 text-xs text-slate-500 print:hidden">
+                <p className="mb-1 text-xs text-slate-600 print:hidden">
                     All optional. Height and weight give BMI; BMI and neck fill STOP-Bang B and N.
                 </p>
             )}
@@ -151,7 +150,7 @@ export function MeasurementPanel({
                 ) : null}
             </p>
             {canEdit && (
-                <form onSubmit={submit} className="mt-2 flex flex-wrap items-end gap-3 print:hidden">
+                <form onSubmit={submit} className="entry mt-3 flex flex-wrap items-end gap-3">
                     <Input
                         label="Height (cm)"
                         type="number"
@@ -173,10 +172,7 @@ export function MeasurementPanel({
                         error={form.errors.neck_cm}
                         onChange={(v) => form.setData('neck_cm', v)}
                     />
-                    <button
-                        disabled={form.processing}
-                        className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
-                    >
+                    <button disabled={form.processing} className="btn btn-primary">
                         Save measurements
                     </button>
                 </form>
@@ -198,16 +194,16 @@ export function AttachmentPanel({ studyId, attachments }: { studyId: number; att
     };
 
     return (
-        <section className="mt-6 text-sm">
-            <h2 className="mb-2 text-sm font-semibold text-slate-600">Questionnaires and forms</h2>
+        <section id="forms" className="scroll-mt-4 border-t border-slate-200 mt-8 pt-6 text-sm">
+            <h3 className="mb-2 text-lg font-semibold">Scanned forms</h3>
             <ul className="mb-3 space-y-1 print:hidden">
                 {attachments.length === 0 && <li className="text-slate-500">None attached.</li>}
                 {attachments.map((a) => (
                     <li key={a.id} className="flex items-center gap-3">
-                        <a href={url(a)} target="_blank" rel="noreferrer" className="text-sky-700 underline">
+                        <a href={url(a)} target="_blank" rel="noreferrer" className="link">
                             {KINDS[a.kind] ?? a.kind}
                         </a>
-                        <span className="text-xs text-slate-500">
+                        <span className="text-xs text-slate-600">
                             {a.content_type} · {Math.ceil(a.size / 1024)} KB ·{' '}
                             {new Date(a.created_at).toLocaleDateString()}
                         </span>
@@ -216,20 +212,20 @@ export function AttachmentPanel({ studyId, attachments }: { studyId: number; att
                             onClick={() =>
                                 confirm('Remove this attachment?') && router.delete(url(a), { preserveScroll: true })
                             }
-                            className="ml-auto text-xs text-red-700"
+                            className="ml-auto text-sm text-red-700 hover:underline"
                         >
                             Remove
                         </button>
                     </li>
                 ))}
             </ul>
-            <form onSubmit={submit} className="flex flex-wrap items-end gap-3 print:hidden">
-                <label className="flex flex-col gap-1 text-xs text-slate-500">
+            <form onSubmit={submit} className="entry flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
                     Form
                     <select
                         value={form.data.kind}
                         onChange={(e) => form.setData('kind', e.target.value)}
-                        className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+                        className="input"
                     >
                         {Object.entries(KINDS).map(([k, label]) => (
                             <option key={k} value={k}>
@@ -238,7 +234,7 @@ export function AttachmentPanel({ studyId, attachments }: { studyId: number; att
                         ))}
                     </select>
                 </label>
-                <label className="flex flex-col gap-1 text-xs text-slate-500">
+                <label className="flex flex-col gap-1 text-xs text-slate-600">
                     Scan (PDF or image, up to 10 MB)
                     <input
                         key={form.data.file ? 'set' : 'empty'}
@@ -248,10 +244,7 @@ export function AttachmentPanel({ studyId, attachments }: { studyId: number; att
                         className="text-sm text-slate-900"
                     />
                 </label>
-                <button
-                    disabled={!form.data.file || form.processing}
-                    className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
-                >
+                <button disabled={!form.data.file || form.processing} className="btn btn-primary">
                     Attach
                 </button>
                 {(form.errors.file || form.errors.kind) && (
@@ -271,7 +264,7 @@ export function AttachmentPanel({ studyId, attachments }: { studyId: number; att
                     </figure>
                 ))}
             {attachments.some((a) => !a.content_type.startsWith('image/')) && (
-                <p className="hidden text-xs text-slate-500 print:block">
+                <p className="hidden text-xs text-slate-600 print:block">
                     PDF forms on file:{' '}
                     {attachments
                         .filter((a) => !a.content_type.startsWith('image/'))
@@ -375,44 +368,49 @@ export function QuestionnairePanel({
     const errors = form.errors as Record<string, string | undefined>;
 
     return (
-        <section className="mt-6 break-inside-avoid text-sm">
-            <h2 className="mb-2 text-sm font-semibold text-slate-600">Questionnaires</h2>
-            <table className="mb-1 w-full">
-                <tbody>
-                    {questionnaires.length === 0 && (
-                        <tr>
-                            <td className="text-slate-500">No scores entered.</td>
-                        </tr>
-                    )}
-                    {questionnaires.map((q) => (
-                        <tr key={q.id} className="border-t border-slate-100">
-                            <td className="py-0.5">{INSTRUMENTS[q.instrument].label}</td>
-                            <td className="py-0.5 font-semibold">{q.total}</td>
-                            <td className="py-0.5">{INSTRUMENTS[q.instrument].band(q.total)}</td>
-                            <td className="py-0.5 text-right text-xs text-slate-500">
-                                {q.language === 'hi' ? 'Hindi' : 'English'} · {q.administered_on} · items{' '}
-                                {q.items.join(' ')}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+        <section
+            id="questionnaires"
+            className="scroll-mt-4 border-t border-slate-200 mt-8 pt-6 break-inside-avoid text-sm"
+        >
+            <h3 className="mb-2 text-lg font-semibold">Questionnaires</h3>
+            <div className="mb-1 overflow-x-auto">
+                <table className="w-full">
+                    <tbody>
+                        {questionnaires.length === 0 && (
+                            <tr>
+                                <td className="text-slate-600">No scores entered.</td>
+                            </tr>
+                        )}
+                        {questionnaires.map((q) => (
+                            <tr key={q.id} className="border-t border-slate-100">
+                                <td className="py-1.5">{INSTRUMENTS[q.instrument].label}</td>
+                                <td className="py-1.5 font-semibold">{q.total}</td>
+                                <td className="py-1.5">{INSTRUMENTS[q.instrument].band(q.total)}</td>
+                                <td className="py-1.5 text-right text-xs text-slate-600">
+                                    {q.language === 'hi' ? 'Hindi' : 'English'} · {q.administered_on} · items{' '}
+                                    {q.items.join(' ')}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
             {questionnaires.some((q) => q.instrument === 'ess') && (
-                <p className="text-xs text-slate-500">ESS © MW Johns 1990-1997. Used under License.</p>
+                <p className="text-xs text-slate-600">ESS © MW Johns 1990-1997. Used under License.</p>
             )}
             {canEdit && (
-                <form onSubmit={submit} className="mt-3 space-y-3 rounded border border-slate-200 p-3 print:hidden">
-                    <p className="text-xs text-slate-500">
+                <form onSubmit={submit} className="entry mt-3 space-y-3">
+                    <p className="text-xs text-slate-600">
                         Copy the scores from the completed paper form. Every item is required; the total is calculated
                         on save. Saving again replaces that instrument&apos;s entry.
                     </p>
                     <div className="flex flex-wrap items-end gap-3">
-                        <label className="flex flex-col gap-1 text-xs text-slate-500">
+                        <label className="flex flex-col gap-1 text-xs text-slate-600">
                             Instrument
                             <select
                                 value={form.data.instrument}
                                 onChange={(e) => pick(e.target.value as Questionnaire['instrument'])}
-                                className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+                                className="input"
                             >
                                 {Object.entries(INSTRUMENTS).map(([k, v]) => (
                                     <option key={k} value={k}>
@@ -421,12 +419,12 @@ export function QuestionnairePanel({
                                 ))}
                             </select>
                         </label>
-                        <label className="flex flex-col gap-1 text-xs text-slate-500">
+                        <label className="flex flex-col gap-1 text-xs text-slate-600">
                             Form language
                             <select
                                 value={form.data.language}
                                 onChange={(e) => form.setData('language', e.target.value)}
-                                className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+                                className="input"
                             >
                                 <option value="en">English</option>
                                 <option value="hi">Hindi</option>
@@ -442,7 +440,7 @@ export function QuestionnairePanel({
                     </div>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
                         {spec.items.map((label, i) => (
-                            <label key={label} className="flex flex-col gap-1 text-xs text-slate-500">
+                            <label key={label} className="flex flex-col gap-1 text-xs text-slate-600">
                                 {label}
                                 <select
                                     value={form.data.items[i] ?? ''}
@@ -452,7 +450,7 @@ export function QuestionnairePanel({
                                             form.data.items.map((v, j) => (j === i ? e.target.value : v)),
                                         )
                                     }
-                                    className={`rounded border px-2 py-1 text-sm text-slate-900 ${errors[`items.${i}`] ? 'border-red-500' : 'border-slate-300'}`}
+                                    className={`input ${errors[`items.${i}`] ? 'border-red-600' : ''}`}
                                 >
                                     <option value="">–</option>
                                     {spec.scale.map((n) => (
@@ -463,17 +461,14 @@ export function QuestionnairePanel({
                                 </select>
                                 {Object.entries(STOP_BANG_FACTS).some(
                                     ([key, j]) => j === i && prefilled(key as keyof typeof STOP_BANG_FACTS),
-                                ) && <span className="text-[10px] text-slate-400">from study</span>}
+                                ) && <span className="text-xs text-slate-500">from study</span>}
                             </label>
                         ))}
                     </div>
                     {(form.errors.items || Object.keys(errors).some((k) => k.startsWith('items.'))) && (
                         <p className="text-xs text-red-700">{form.errors.items ?? 'Answer every item.'}</p>
                     )}
-                    <button
-                        disabled={form.processing}
-                        className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
-                    >
+                    <button disabled={form.processing} className="btn btn-primary">
                         Save {spec.label} scores
                     </button>
                 </form>
@@ -552,8 +547,8 @@ export function MsltPanel({
     const fmt = (v: number | null) => (v == null ? '—' : v);
 
     return (
-        <section className="mt-6 break-inside-avoid text-sm">
-            <h2 className="mb-2 text-sm font-semibold text-slate-600">MSLT (AASM II.2)</h2>
+        <section id="mslt" className="scroll-mt-4 border-t border-slate-200 mt-8 pt-6 break-inside-avoid text-sm">
+            <h3 className="mb-2 text-lg font-semibold">MSLT (AASM II.2)</h3>
             <p className="mb-2">
                 {summary.naps} of 5 naps · mean sleep latency{' '}
                 <span className="font-semibold">{fmt(summary.mean_sleep_latency)}</span> min · SOREMPs{' '}
@@ -566,80 +561,82 @@ export function MsltPanel({
                       : 'group set once all 5 naps are entered'}
             </p>
             {psgTst != null && psgTst < 360 && (
-                <p className="mb-1 text-xs text-amber-700">
+                <p className="mb-1 text-xs text-amber-800">
                     PSG TST {Math.round(psgTst)} min is under the 360 min the protocol requires before an MSLT.
                 </p>
             )}
             {narcolepsyLike && (
-                <p className="mb-1 text-xs text-amber-700">
+                <p className="mb-1 text-xs text-amber-800">
                     MSL ≤8 min with ≥2 SOREMPs looks like a narcolepsy MSLT; the protocol does not say whether to keep
                     or exclude this patient.
                 </p>
             )}
             {naps.length > 0 && (
-                <table className="mb-2 w-full">
-                    <thead className="text-left text-xs text-slate-500">
-                        <tr>
-                            {[
-                                'Nap',
-                                'Lights out',
-                                'Lights on',
-                                'Sleep latency',
-                                'REM latency',
-                                'TST',
-                                'N1',
-                                'N2',
-                                'N3',
-                                'R',
-                            ].map((h) => (
-                                <th key={h} className="py-0.5 font-medium">
-                                    {h}
-                                </th>
-                            ))}
-                            {canEdit && <th className="print:hidden" />}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {naps.map((n) => (
-                            <tr key={n.nap} className="border-t border-slate-100">
-                                <td className="py-0.5">{n.nap}</td>
-                                <td>{n.lights_out ?? '—'}</td>
-                                <td>{n.lights_on ?? '—'}</td>
-                                <td>{n.sleep_latency_min == null ? 'no sleep (20)' : n.sleep_latency_min}</td>
-                                <td>{n.rem_latency_min == null ? '—' : `${n.rem_latency_min} (SOREMP)`}</td>
-                                {NAP_MINUTES.map(([k]) => (
-                                    <td key={k}>{fmt(n[k] as number | null)}</td>
+                <div className="mb-3 overflow-x-auto">
+                    <table className="w-full whitespace-nowrap">
+                        <thead className="text-left text-xs text-slate-600">
+                            <tr>
+                                {[
+                                    'Nap',
+                                    'Lights out',
+                                    'Lights on',
+                                    'Sleep latency',
+                                    'REM latency',
+                                    'TST',
+                                    'N1',
+                                    'N2',
+                                    'N3',
+                                    'R',
+                                ].map((h) => (
+                                    <th key={h} className="py-1.5 font-medium">
+                                        {h}
+                                    </th>
                                 ))}
-                                {canEdit && (
-                                    <td className="text-right print:hidden">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                confirm(`Remove nap ${n.nap}?`) &&
-                                                router.delete(`/studies/${studyId}/mslt-naps/${n.nap}`, {
-                                                    preserveScroll: true,
-                                                })
-                                            }
-                                            className="text-xs text-red-700"
-                                        >
-                                            Remove
-                                        </button>
-                                    </td>
-                                )}
+                                {canEdit && <th className="print:hidden" />}
                             </tr>
-                        ))}
-                    </tbody>
-                </table>
+                        </thead>
+                        <tbody>
+                            {naps.map((n) => (
+                                <tr key={n.nap} className="border-t border-slate-100">
+                                    <td className="py-1.5">{n.nap}</td>
+                                    <td>{n.lights_out ?? '—'}</td>
+                                    <td>{n.lights_on ?? '—'}</td>
+                                    <td>{n.sleep_latency_min == null ? 'no sleep (20)' : n.sleep_latency_min}</td>
+                                    <td>{n.rem_latency_min == null ? '—' : `${n.rem_latency_min} (SOREMP)`}</td>
+                                    {NAP_MINUTES.map(([k]) => (
+                                        <td key={k}>{fmt(n[k] as number | null)}</td>
+                                    ))}
+                                    {canEdit && (
+                                        <td className="text-right print:hidden">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    confirm(`Remove nap ${n.nap}?`) &&
+                                                    router.delete(`/studies/${studyId}/mslt-naps/${n.nap}`, {
+                                                        preserveScroll: true,
+                                                    })
+                                                }
+                                                className="text-sm text-red-700 hover:underline"
+                                            >
+                                                Remove
+                                            </button>
+                                        </td>
+                                    )}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
             {canEdit && (
-                <form onSubmit={submit} className="space-y-3 rounded border border-slate-200 p-3 print:hidden">
-                    <p className="text-xs text-slate-500">
+                <form onSubmit={submit} className="entry space-y-3">
+                    <p className="text-xs text-slate-600">
                         Copy each nap from the scored MSLT report, latencies in minutes from lights out (REM latency
                         from sleep onset). Only the latencies are needed for the MSL and SOREMP count; the rest is
                         optional. Saving a nap again replaces it.
                     </p>
                     <div className="flex flex-wrap items-end gap-3">
-                        <label className="flex flex-col gap-1 text-xs text-slate-500">
+                        <label className="flex flex-col gap-1 text-xs text-slate-600">
                             Nap
                             <select
                                 value={form.data.nap}
@@ -647,7 +644,7 @@ export function MsltPanel({
                                     form.clearErrors();
                                     form.setData(fill(Number(e.target.value)));
                                 }}
-                                className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+                                className="input"
                             >
                                 {[1, 2, 3, 4, 5].map((n) => (
                                     <option key={n} value={n}>
@@ -708,10 +705,7 @@ export function MsltPanel({
                                 onChange={(v) => form.setData(k as 'tst_min', v)}
                             />
                         ))}
-                        <button
-                            disabled={form.processing}
-                            className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
-                        >
+                        <button disabled={form.processing} className="btn btn-primary">
                             {saved ? `Update nap ${form.data.nap}` : `Save nap ${form.data.nap}`}
                         </button>
                     </div>
@@ -722,7 +716,7 @@ export function MsltPanel({
 }
 
 const describe = (s: LinkedStudy) =>
-    `${s.subject_code} · ${s.study_type.replace('_', ' ')} · ${s.recorded_on || 'date unknown'}`;
+    `${s.subject_code} · ${STUDY_TYPES[s.study_type] ?? s.study_type} · ${s.recorded_on || 'date unknown'}`;
 
 // A nap study (MSLT, MWT) picks its overnight PSG; an overnight study lists the nap studies that point at it.
 export function StudyLinkPanel({ studyId, links }: { studyId: number; links: StudyLinks }) {
@@ -736,7 +730,7 @@ export function StudyLinkPanel({ studyId, links }: { studyId: number; links: Stu
                 {links.napStudies.map((s, i) => (
                     <span key={s.id}>
                         {i > 0 && ', '}
-                        <Link href={`/studies/${s.id}`} className="text-sky-700 underline">
+                        <Link href={`/studies/${s.id}`} className="link">
                             {describe(s)}
                         </Link>
                     </span>
@@ -753,34 +747,34 @@ export function StudyLinkPanel({ studyId, links }: { studyId: number; links: Stu
     };
 
     return (
-        <div className="mb-4 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm">
+        <div className="mb-4 card px-4 py-3 text-sm">
             {links.overnightStudy ? (
                 <p className="mb-2">
                     Follows overnight study{' '}
-                    <Link href={`/studies/${links.overnightStudy.id}`} className="text-sky-700 underline">
+                    <Link href={`/studies/${links.overnightStudy.id}`} className="link">
                         {describe(links.overnightStudy)}
                     </Link>
                     . Enter MSLT naps on its{' '}
-                    <Link href={`/studies/${links.overnightStudy.id}/report`} className="text-sky-700 underline">
+                    <Link href={`/studies/${links.overnightStudy.id}/report`} className="link">
                         report
                     </Link>
                     ; this recording is left out of the thesis export.
                 </p>
             ) : (
-                <p className="mb-2 text-amber-700">Not linked to the overnight PSG it follows.</p>
+                <p className="mb-2 text-amber-800">Not linked to the overnight PSG it follows.</p>
             )}
             {links.overnightCandidates.length === 0 ? (
-                <p className="text-xs text-slate-500 print:hidden">
+                <p className="text-xs text-slate-600 print:hidden">
                     No overnight study of this patient found (matched on the EDF patient code, else the name).
                 </p>
             ) : (
                 <form onSubmit={submit} className="flex flex-wrap items-end gap-3 print:hidden">
-                    <label className="flex flex-col gap-1 text-xs text-slate-500">
+                    <label className="flex flex-col gap-1 text-xs text-slate-600">
                         Overnight study of this patient
                         <select
                             value={form.data.overnight_study_id}
                             onChange={(e) => form.setData('overnight_study_id', e.target.value)}
-                            className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+                            className="input"
                         >
                             <option value="">Not linked</option>
                             {links.overnightCandidates.map((s) => (
@@ -790,10 +784,7 @@ export function StudyLinkPanel({ studyId, links }: { studyId: number; links: Stu
                             ))}
                         </select>
                     </label>
-                    <button
-                        disabled={form.processing}
-                        className="rounded bg-slate-900 px-3 py-1.5 text-white disabled:opacity-50"
-                    >
+                    <button disabled={form.processing} className="btn btn-primary">
                         Save link
                     </button>
                     {form.errors.overnight_study_id && (
@@ -819,7 +810,7 @@ function Input({
     onChange: (v: string) => void;
 }) {
     return (
-        <label className="flex flex-col gap-1 text-xs text-slate-500">
+        <label className="flex flex-col gap-1 text-xs text-slate-600">
             {label}
             <input
                 type={type}
@@ -827,7 +818,8 @@ function Input({
                 min={type === 'number' ? 0 : undefined}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                className="rounded border border-slate-300 px-2 py-1 text-sm text-slate-900"
+                aria-invalid={error ? true : undefined}
+                className={`input min-w-0 ${error ? 'border-red-600' : ''}`}
             />
             {error && <span className="text-red-700">{error}</span>}
         </label>

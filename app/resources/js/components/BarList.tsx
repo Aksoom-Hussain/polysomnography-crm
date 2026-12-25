@@ -15,9 +15,9 @@ export default function BarList({ bars, of }: { bars: Bar[]; of?: number }) {
                         title={of ? `${b.label}: ${b.n} of ${of} (${Math.round(share)}%)` : `${b.label}: ${b.n}`}
                     >
                         <span className="text-slate-700">{b.label}</span>
-                        <span className={`h-3 overflow-hidden rounded-r ${of ? 'bg-blue-100' : ''}`}>
+                        <span className={`h-3 overflow-hidden rounded-r ${of ? 'bg-brand-100' : ''}`}>
                             <span
-                                className="block h-full rounded-r bg-[#257de0] group-hover:bg-blue-700"
+                                className="block h-full rounded-r bg-brand-500 group-hover:bg-brand-700"
                                 style={{ width: `${share}%` }}
                             />
                         </span>

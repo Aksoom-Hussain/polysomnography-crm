@@ -2,22 +2,27 @@ import { Form } from '@inertiajs/react';
 
 import ActivityList from '../../components/ActivityList';
 import TextField from '../../components/TextField';
+import { Badge, PageHeader } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import type { Account, AuditEntry, Permission } from '../../types';
 
 type Props = { user: Account; permissions: Permission[]; activity: AuditEntry[] };
 
-const card = 'rounded-lg border border-slate-200 bg-white p-4 text-sm';
-const button = 'rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50';
+const card = 'card p-4 text-sm';
+const button = 'btn btn-primary';
 
 export default function Show({ user, permissions, activity }: Props) {
     return (
         <AppLayout title="My profile">
-            <h1 className="text-xl font-semibold">{user.name}</h1>
-            <p className="mb-6 text-sm text-slate-600">
-                <span className="capitalize">{user.role}</span> · {user.email} · Member since{' '}
-                {new Date(user.created_at).toLocaleDateString()}
-            </p>
+            <PageHeader
+                title={user.name}
+                badges={
+                    <Badge tone="info">
+                        <span className="capitalize">{user.role}</span>
+                    </Badge>
+                }
+                description={`${user.email}, member since ${new Date(user.created_at).toLocaleDateString()}`}
+            />
 
             <div className="grid items-start gap-6 md:grid-cols-2">
                 <Form action="/profile" method="put" options={{ preserveScroll: true }} className={`space-y-3 ${card}`}>
@@ -45,7 +50,7 @@ export default function Show({ user, permissions, activity }: Props) {
                                 defaultValue={user.department ?? ''}
                                 error={errors.department}
                             />
-                            <p className="text-slate-500">An administrator changes your email and role.</p>
+                            <p className="text-slate-600">An administrator changes your email and role.</p>
                             <button disabled={processing} className={button}>
                                 Save details
                             </button>
@@ -87,7 +92,7 @@ export default function Show({ user, permissions, activity }: Props) {
                                 autoComplete="new-password"
                                 required
                             />
-                            <p className="text-slate-500">Changing it signs you out on every other device.</p>
+                            <p className="text-slate-600">Changing it signs you out on every other device.</p>
                             <button disabled={processing} className={button}>
                                 Change password
                             </button>

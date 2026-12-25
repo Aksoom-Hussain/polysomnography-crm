@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import ActivityList from '../components/ActivityList';
 import BarList, { type Bar } from '../components/BarList';
+import { AnalysisBadge, EmptyState, PageHeader } from '../components/ui';
 import AppLayout from '../layouts/AppLayout';
 import { STUDY_TYPES, type AnalysisSummary, type AuditEntry, type Study } from '../types';
 
@@ -39,20 +40,17 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
     if (d.recordings === 0) {
         return (
             <AppLayout title="Dashboard">
-                <h1 className="mb-4 text-xl font-semibold">Dashboard</h1>
-                <p className="text-sm text-slate-600">
-                    {auth.sees_identity ? (
-                        <>
-                            No recordings yet.{' '}
-                            <Link href="/patients" className="text-blue-700 hover:underline">
-                                Import EDF recordings
-                            </Link>{' '}
-                            to get started.
-                        </>
-                    ) : (
-                        'No study has been released to researchers yet.'
-                    )}
-                </p>
+                <PageHeader title="Dashboard" />
+                {auth.sees_identity ? (
+                    <EmptyState title="No recordings yet">
+                        <Link href="/patients" className="link">
+                            Import EDF recordings
+                        </Link>{' '}
+                        to create the first patient profiles.
+                    </EmptyState>
+                ) : (
+                    <EmptyState title="No study has been released to researchers yet" />
+                )}
             </AppLayout>
         );
     }
@@ -65,12 +63,13 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
 
     return (
         <AppLayout title="Dashboard">
-            <h1 className="mb-4 text-xl font-semibold">Dashboard</h1>
+            <PageHeader title="Dashboard" />
 
             <dl className={`mb-6 grid grid-cols-2 gap-4 ${auth.sees_identity ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-                <Tile label="Patients" value={d.patients} />
+                <Tile label="Patients" value={d.patients} href="/patients" />
                 <Tile
                     label="Recordings"
+                    href="/studies"
                     value={d.recordings}
                     note={`${d.overnight} overnight, ${d.recordings - d.overnight} daytime`}
                 />
@@ -93,10 +92,7 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                             <ul className="divide-y divide-slate-100 text-sm">
                                 {d.attention.map((a) => (
                                     <li key={a.study_id} className="py-2">
-                                        <Link
-                                            href={`/studies/${a.study_id}`}
-                                            className="font-mono text-blue-700 hover:underline"
-                                        >
+                                        <Link href={`/studies/${a.study_id}`} className="font-mono link">
                                             {a.subject_code}
                                         </Link>
                                         <span className="ml-2 text-slate-500">
@@ -112,7 +108,7 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                         {d.attention_total > d.attention.length && (
                             <p className="mt-2 text-sm text-slate-500">
                                 Showing {d.attention.length} of {d.attention_total}.{' '}
-                                <Link href="/studies" className="text-blue-700 hover:underline">
+                                <Link href="/studies" className="link">
                                     All studies
                                 </Link>
                             </p>
@@ -130,7 +126,7 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                             ? 'Patients count once their overnight study is analysed and has research consent.'
                             : ungrouped > 0 &&
                               `${ungrouped} more ${ungrouped === 1 ? 'patient has' : 'patients have'} no group yet: all 5 MSLT naps are needed.`}{' '}
-                        <Link href="/comparison" className="text-blue-700 hover:underline">
+                        <Link href="/comparison" className="link">
                             Compare groups
                         </Link>
                     </p>
@@ -173,12 +169,14 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                                 {d.recent.map((s) => (
                                     <tr key={s.id} className="border-t border-slate-100">
                                         <td className="py-1.5 pr-4 font-mono whitespace-nowrap">
-                                            <Link href={`/studies/${s.id}`} className="text-blue-700 hover:underline">
+                                            <Link href={`/studies/${s.id}`} className="link">
                                                 {s.subject_code}
                                             </Link>
                                         </td>
                                         <td className="py-1.5 pr-4">{STUDY_TYPES[s.study_type] ?? s.study_type}</td>
-                                        <td className="py-1.5 pr-4">{s.analysis_status ?? 'not analysed'}</td>
+                                        <td className="py-1.5 pr-4">
+                                            <AnalysisBadge status={s.analysis_status} />
+                                        </td>
                                         <td className="py-1.5 text-right tabular-nums">{s.summary?.ahi ?? '—'}</td>
                                     </tr>
                                 ))}
@@ -190,7 +188,7 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                 {activity && (
                     <Panel title="Latest activity">
                         <ActivityList entries={activity} showWho />
-                        <Link href="/audit" className="mt-2 inline-block text-sm text-blue-700 hover:underline">
+                        <Link href="/audit" className="mt-2 inline-block text-sm link">
                             Full audit log
                         </Link>
                     </Panel>
@@ -200,21 +198,29 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
     );
 }
 
-function Tile({ label, value, note }: { label: string; value: number; note?: string }) {
+function Tile({ label, value, note, href }: { label: string; value: number; note?: string; href?: string }) {
     return (
-        <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-            <dt className="text-sm text-slate-600">{label}</dt>
-            <dd className="text-2xl font-semibold">{value.toLocaleString('en')}</dd>
-            {note && <dd className="text-xs text-slate-500">{note}</dd>}
+        <div className={`card relative px-4 py-3 ${href ? 'hover:border-slate-400' : ''}`}>
+            <dt className="text-sm text-slate-600">
+                {href ? (
+                    <Link href={href} className="after:absolute after:inset-0 after:rounded-lg">
+                        {label}
+                    </Link>
+                ) : (
+                    label
+                )}
+            </dt>
+            <dd className="text-3xl font-semibold tracking-tight">{value.toLocaleString('en')}</dd>
+            {note && <dd className="mt-0.5 text-xs text-slate-600">{note}</dd>}
         </div>
     );
 }
 
 function Panel({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
     return (
-        <section className="mb-6 break-inside-avoid rounded-lg border border-slate-200 bg-white p-4">
+        <section className="card mb-6 break-inside-avoid p-4">
             <h2 className="font-semibold">{title}</h2>
-            {note && <p className="text-xs text-slate-500">{note}</p>}
+            {note && <p className="text-xs text-slate-600">{note}</p>}
             <div className="mt-3">{children}</div>
         </section>
     );

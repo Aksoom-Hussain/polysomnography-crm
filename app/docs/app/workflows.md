@@ -21,11 +21,12 @@ header named the wrong person, move the recording from the patient profile.
 ## 2. Scoring settings and analysis
 
 Clinician opens the study, sets lights out/on, study type and supplemental O2
+under Settings and release
 (`PUT /studies/{study}`), then runs analysis. Changing settings re-queues it.
 
 ## 3. Review and manual scoring
 
-The study page shows the signal viewer (30 s epochs, per-channel auto-scaled
+The study page's Signals and scoring tab shows the signal viewer (30 s epochs, per-channel auto-scaled
 min/max), hypnogram and events. Clinicians change epoch stages and add or delete
 events; each change is a `scoring_edits` row and re-runs analysis without
 re-staging. Scoring history lists who changed what.

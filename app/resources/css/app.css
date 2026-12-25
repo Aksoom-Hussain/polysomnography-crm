@@ -11,4 +11,99 @@
         ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
     --font-serif: ui-serif, Georgia, serif;
+
+    /* brand is for actions and data, night for the navigation. Violet stays reserved for manual scoring. */
+    --color-brand-50: #eef5fd;
+    --color-brand-100: #dbe9fa;
+    --color-brand-200: #b9d4f4;
+    --color-brand-500: #257de0;
+    --color-brand-600: #1c66c0;
+    --color-brand-700: #18539c;
+    --color-night-900: #131d33;
+    --color-night-800: #1d2a45;
+    --color-night-700: #2c3b5a;
+    --color-night-200: #b6c2d9;
+}
+
+@layer base {
+    :focus-visible {
+        outline: 2px solid var(--color-brand-500);
+        outline-offset: 2px;
+    }
+
+    button:not(:disabled),
+    select,
+    summary {
+        cursor: pointer;
+    }
+}
+
+@layer components {
+    .btn {
+        @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium whitespace-nowrap text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply border-brand-600 bg-brand-600 text-white hover:border-brand-700 hover:bg-brand-700;
+    }
+
+    .btn-scorer {
+        @apply border-violet-700 bg-violet-700 text-white hover:bg-violet-800;
+    }
+
+    .btn-danger {
+        @apply border-red-300 text-red-700 hover:bg-red-50;
+    }
+
+    .input {
+        @apply min-h-9 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-base text-slate-900 placeholder:text-slate-500 sm:text-sm;
+    }
+
+    .card {
+        @apply rounded-lg border border-slate-200 bg-white;
+    }
+
+    .link {
+        @apply font-medium text-brand-700 underline-offset-2 hover:underline;
+    }
+
+    /* Data entry inside the report: tinted, so it reads apart from the results that print. */
+    .entry {
+        @apply rounded-lg border border-slate-200 bg-slate-50 p-4;
+    }
+
+    .data-table {
+        @apply w-full text-sm;
+
+        th {
+            @apply px-4 py-2.5 text-left font-medium;
+        }
+
+        thead th {
+            @apply border-b border-slate-200 bg-slate-50 text-xs whitespace-nowrap text-slate-600;
+        }
+
+        td {
+            @apply px-4 py-2.5;
+        }
+
+        tbody tr + tr > * {
+            @apply border-t border-slate-100;
+        }
+
+        tbody tr:hover > * {
+            @apply bg-slate-50;
+        }
+
+        .num {
+            @apply text-right tabular-nums;
+        }
+    }
+}
+
+/* Important, because the forms also carry flex and grid utilities, which outrank a component class. */
+@media print {
+    .entry {
+        display: none !important;
+    }
 }

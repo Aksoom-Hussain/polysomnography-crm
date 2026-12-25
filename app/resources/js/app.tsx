@@ -1,9 +1,12 @@
 import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 
+import { APP_NAME } from './components/ui';
+
 void createInertiaApp({
+    title: (title) => (title ? `${title} · ${APP_NAME}` : APP_NAME),
     serverHead: true,
     progress: {
-        color: '#F53003',
+        color: '#257de0',
     },
 });

@@ -2,6 +2,7 @@ import { Form, Link } from '@inertiajs/react';
 
 import RolesTable from '../../components/RolesTable';
 import TextField from '../../components/TextField';
+import { Avatar, Badge, PageHeader } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import type { Account, Permission } from '../../types';
 
@@ -10,38 +11,47 @@ type Props = { users: (Account & { last_login: string | null })[]; roles: string
 export default function Index({ users, roles, permissions }: Props) {
     return (
         <AppLayout title="Users and roles">
-            <h1 className="mb-4 text-xl font-semibold">Users and roles</h1>
+            <PageHeader title="Users and roles" description="Who can sign in, and what they can see and do." />
             <div className="mb-8 grid items-start gap-6 lg:grid-cols-[1fr_320px]">
-                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-                    <table className="w-full text-sm">
-                        <thead className="bg-slate-100 text-left text-slate-600">
+                <div className="card overflow-x-auto">
+                    <table className="data-table">
+                        <thead>
                             <tr>
-                                <th className="px-4 py-2">Name</th>
-                                <th className="px-4 py-2">Email</th>
-                                <th className="px-4 py-2">Role</th>
-                                <th className="px-4 py-2">Status</th>
-                                <th className="px-4 py-2">Last sign-in</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Last sign-in</th>
                             </tr>
                         </thead>
                         <tbody>
                             {users.map((u) => (
-                                <tr key={u.id} className="border-t border-slate-100">
-                                    <td className="px-4 py-2">
-                                        <Link href={`/users/${u.id}/edit`} className="text-blue-700 hover:underline">
-                                            {u.name}
-                                        </Link>
-                                        {(u.job_title || u.department) && (
-                                            <span className="block text-xs text-slate-500">
-                                                {[u.job_title, u.department].filter(Boolean).join(', ')}
+                                <tr key={u.id}>
+                                    <td>
+                                        <span className="flex items-center gap-3">
+                                            <Avatar name={u.name} />
+                                            <span>
+                                                <Link href={`/users/${u.id}/edit`} className="link">
+                                                    {u.name}
+                                                </Link>
+                                                {(u.job_title || u.department) && (
+                                                    <span className="block text-xs text-slate-600">
+                                                        {[u.job_title, u.department].filter(Boolean).join(', ')}
+                                                    </span>
+                                                )}
                                             </span>
+                                        </span>
+                                    </td>
+                                    <td>{u.email}</td>
+                                    <td className="capitalize">{u.role}</td>
+                                    <td>
+                                        {u.suspended_at ? (
+                                            <Badge tone="bad">Suspended</Badge>
+                                        ) : (
+                                            <Badge tone="good">Active</Badge>
                                         )}
                                     </td>
-                                    <td className="px-4 py-2">{u.email}</td>
-                                    <td className="px-4 py-2 capitalize">{u.role}</td>
-                                    <td className={`px-4 py-2 ${u.suspended_at ? 'text-red-700' : ''}`}>
-                                        {u.suspended_at ? 'Suspended' : 'Active'}
-                                    </td>
-                                    <td className="px-4 py-2 whitespace-nowrap">
+                                    <td className="whitespace-nowrap">
                                         {u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}
                                     </td>
                                 </tr>
@@ -50,15 +60,10 @@ export default function Index({ users, roles, permissions }: Props) {
                     </table>
                 </div>
 
-                <Form
-                    action="/users"
-                    method="post"
-                    resetOnSuccess
-                    className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm"
-                >
+                <Form action="/users" method="post" resetOnSuccess className="card space-y-3 p-4 text-sm">
                     {({ errors, processing }) => (
                         <>
-                            <h2 className="font-semibold">Add user</h2>
+                            <h2 className="text-base font-semibold">Add user</h2>
                             <TextField label="Name" name="name" autoComplete="off" required error={errors.name} />
                             <TextField
                                 label="Email"
@@ -77,13 +82,9 @@ export default function Index({ users, roles, permissions }: Props) {
                                 required
                                 error={errors.password}
                             />
-                            <label className="block">
+                            <label className="block font-medium text-slate-700">
                                 Role
-                                <select
-                                    name="role"
-                                    defaultValue="researcher"
-                                    className="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 capitalize"
-                                >
+                                <select name="role" defaultValue="researcher" className="input mt-1 w-full capitalize">
                                     {roles.map((r) => (
                                         <option key={r} value={r}>
                                             {r}
@@ -92,10 +93,7 @@ export default function Index({ users, roles, permissions }: Props) {
                                 </select>
                                 {errors.role && <span className="text-red-700">{errors.role}</span>}
                             </label>
-                            <button
-                                disabled={processing}
-                                className="w-full rounded bg-slate-900 py-2 text-white disabled:opacity-50"
-                            >
+                            <button disabled={processing} className="btn btn-primary w-full">
                                 Create user
                             </button>
                         </>
@@ -103,7 +101,7 @@ export default function Index({ users, roles, permissions }: Props) {
                 </Form>
             </div>
 
-            <h2 className="mb-2 font-semibold">What each role can do</h2>
+            <h2 className="mb-2 text-lg font-semibold">What each role can do</h2>
             <RolesTable permissions={permissions} roles={roles} />
         </AppLayout>
     );

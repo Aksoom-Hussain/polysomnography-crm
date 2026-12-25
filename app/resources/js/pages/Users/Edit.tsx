@@ -2,12 +2,13 @@ import { Form, Link, router } from '@inertiajs/react';
 
 import RolesTable from '../../components/RolesTable';
 import TextField from '../../components/TextField';
+import { Badge, PageHeader } from '../../components/ui';
 import AppLayout from '../../layouts/AppLayout';
 import type { Account, Permission } from '../../types';
 
 type Props = { user: Account; roles: string[]; permissions: Permission[]; canChangeAccess: boolean };
 
-const card = 'rounded-lg border border-slate-200 bg-white p-4 text-sm';
+const card = 'card p-4 text-sm';
 
 export default function Edit({ user, roles, permissions, canChangeAccess }: Props) {
     const url = `/users/${user.id}`;
@@ -22,17 +23,15 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
 
     return (
         <AppLayout title={user.name}>
-            <Link href="/users" className="text-sm text-blue-700 hover:underline">
-                Users and roles
-            </Link>
-            <h1 className="mt-1 mb-4 text-xl font-semibold">
-                {user.name}
-                {user.suspended_at && (
-                    <span className="ml-3 rounded bg-red-50 px-2 py-0.5 text-sm font-normal text-red-700">
-                        Suspended {new Date(user.suspended_at).toLocaleDateString()}
-                    </span>
-                )}
-            </h1>
+            <PageHeader
+                title={user.name}
+                back={{ href: '/users', label: 'Users and roles' }}
+                badges={
+                    user.suspended_at && (
+                        <Badge tone="bad">Suspended {new Date(user.suspended_at).toLocaleDateString()}</Badge>
+                    )
+                }
+            />
 
             <div className="mb-8 grid items-start gap-6 md:grid-cols-2">
                 <Form action={url} method="put" options={{ preserveScroll: true }} className={`space-y-3 ${card}`}>
@@ -61,12 +60,12 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                                 error={errors.department}
                             />
                             {canChangeAccess ? (
-                                <label className="block">
+                                <label className="block font-medium text-slate-700">
                                     Role
                                     <select
                                         name="role"
                                         defaultValue={user.role}
-                                        className="mt-1 w-full rounded border border-slate-300 px-3 py-1.5 capitalize"
+                                        className="input mt-1 w-full capitalize"
                                     >
                                         {roles.map((r) => (
                                             <option key={r} value={r}>
@@ -79,10 +78,7 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                             ) : (
                                 <input type="hidden" name="role" value={user.role} />
                             )}
-                            <button
-                                disabled={processing}
-                                className="rounded bg-slate-900 px-4 py-2 text-white disabled:opacity-50"
-                            >
+                            <button disabled={processing} className="btn btn-primary">
                                 Save account
                             </button>
                         </>
@@ -110,13 +106,10 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                                         required
                                         error={errors.password}
                                     />
-                                    <p className="text-slate-500">
+                                    <p className="text-slate-600">
                                         This signs them out everywhere. Ask them to change it on their profile.
                                     </p>
-                                    <button
-                                        disabled={processing}
-                                        className="rounded border border-slate-300 px-4 py-2 disabled:opacity-50"
-                                    >
+                                    <button disabled={processing} className="btn">
                                         Reset password
                                     </button>
                                 </>
@@ -124,7 +117,7 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                         </Form>
                         <section className={`space-y-3 ${card}`}>
                             <h2 className="text-base font-semibold">Access</h2>
-                            <p className="text-slate-500">
+                            <p className="text-slate-600">
                                 {user.suspended_at
                                     ? 'This person cannot sign in. Their past work and audit entries are kept.'
                                     : 'Suspend an account when someone leaves. Their work and audit entries are kept.'}
@@ -132,7 +125,7 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                             <button
                                 type="button"
                                 onClick={toggleSuspension}
-                                className={`rounded border px-4 py-2 ${user.suspended_at ? 'border-slate-300' : 'border-red-300 text-red-700'}`}
+                                className={`btn ${user.suspended_at ? '' : 'btn-danger'}`}
                             >
                                 {user.suspended_at ? 'Restore account' : 'Suspend account'}
                             </button>
@@ -142,7 +135,7 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                     <p className={`text-slate-600 ${card}`}>
                         This is your own account. Another administrator has to change your role or suspend you. Change
                         your password on{' '}
-                        <Link href="/profile" className="text-blue-700 hover:underline">
+                        <Link href="/profile" className="link">
                             your profile
                         </Link>
                         .
@@ -150,7 +143,7 @@ export default function Edit({ user, roles, permissions, canChangeAccess }: Prop
                 )}
             </div>
 
-            <h2 className="mb-2 font-semibold">What each role can do</h2>
+            <h2 className="mb-2 text-lg font-semibold">What each role can do</h2>
             <RolesTable permissions={permissions} roles={roles} />
         </AppLayout>
     );

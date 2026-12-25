@@ -27,6 +27,13 @@ frontend and a Python analysis script called as a subprocess.
 | `tests/feature/` | HTTP feature tests (`tests.New(t)`) |
 | `docs/` | This knowledge base |
 
+## Interface
+
+- Every signed-in page uses `layouts/AppLayout.tsx` (navigation, toast) and starts with `PageHeader` from `components/ui.tsx`, which also holds badges, yes/no cells, empty states and the identity strip. Icons are in `components/Icon.tsx`.
+- Colours and the shared classes `btn`, `btn-primary`, `input`, `card`, `link`, `data-table` and `entry` are in `resources/css/app.css`. One primary button per form or header. Violet is kept for manual scoring, amber for patient identity and warnings.
+- `entry` marks data entry inside the report; it never prints.
+- The study page has three tabs: Results, Signals and scoring, Settings and release. The signal viewer stays mounted when hidden and takes `active`, so its keys cannot stage an epoch nobody sees.
+
 ## Request flow
 
 1. Route in `routes/web.go` calls a handler, e.g. `studyreports.Show`.

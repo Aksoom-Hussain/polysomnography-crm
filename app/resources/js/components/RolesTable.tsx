@@ -1,14 +1,15 @@
+import { YesNo } from './ui';
 import type { Permission } from '../types';
 
 export default function RolesTable({ permissions, roles }: { permissions: Permission[]; roles: string[] }) {
     return (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-sm">
-                <thead className="bg-slate-100 text-slate-600">
+        <div className="card overflow-x-auto">
+            <table className="data-table">
+                <thead>
                     <tr>
-                        <th className="px-4 py-2 text-left">Permission</th>
+                        <th>Permission</th>
                         {roles.map((r) => (
-                            <th key={r} className="px-4 py-2 capitalize">
+                            <th key={r} className="text-center! capitalize">
                                 {r}
                             </th>
                         ))}
@@ -16,15 +17,11 @@ export default function RolesTable({ permissions, roles }: { permissions: Permis
                 </thead>
                 <tbody>
                     {permissions.map((p) => (
-                        <tr key={p.label} className="border-t border-slate-100">
-                            <th className="px-4 py-2 text-left font-normal">{p.label}</th>
+                        <tr key={p.label}>
+                            <th className="font-normal!">{p.label}</th>
                             {roles.map((r) => (
-                                <td key={r} className="px-4 py-2 text-center">
-                                    {p.allowed[r] ? (
-                                        <span className="font-medium">Yes</span>
-                                    ) : (
-                                        <span className="text-slate-500">No</span>
-                                    )}
+                                <td key={r} className="text-center">
+                                    <YesNo value={p.allowed[r]} />
                                 </td>
                             ))}
                         </tr>
