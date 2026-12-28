@@ -12,10 +12,18 @@ type Window = {
     unit: string;
     min: number[] | null;
     max: number[] | null;
+    kind: string;
+    filter: { low: number; high: number } | null;
+    /** Peak-to-peak height a slow wave must reach, on EEG. */
+    slow_wave_uv?: number;
 };
 
 const EPOCHS = [30, 60, 300, 1800];
 const POINTS = 1200;
+/** Half the height of an EEG or EOG trace, in µV; 0 fits every trace to its own window. */
+const SCALES = [50, 75, 100, 150, 200, 0];
+/** Seconds between grid lines for each window length. */
+const GRID: Record<number, number> = { 30: 1, 60: 5, 300: 30, 1800: 300 };
 const LABEL_WIDTH = 136; // trace label column (w-32) plus its gap
 const STAGE_KEYS: Record<string, Stage> = {
     '0': 'WAKE',
@@ -36,7 +44,7 @@ const STAGE_BUTTONS: [Stage, string][] = [
 
 export type Scoring = {
     events: ScoredEvent[];
-    stageAt: (epoch: number) => { stage: Stage; edited: boolean } | undefined;
+    stageAt: (epoch: number) => { stage: Stage; source: 'edited' | 'imported' | 'auto' } | undefined;
     editable: boolean;
     onStage: (epoch: number, stage: Stage) => void;
     onRange: (start: number, end: number) => void;
@@ -49,6 +57,7 @@ export default function SignalViewer({
     duration,
     jump,
     active,
+    startsAt,
     onMove,
     scoring,
 }: {
@@ -58,6 +67,8 @@ export default function SignalViewer({
     jump?: { at: number };
     /** False while the viewer is hidden: its keys must not stage epochs nobody can see. */
     active: boolean;
+    /** Clock time the recording starts, for those who may see it. */
+    startsAt?: string;
     onMove: (window: { from: number; seconds: number }) => void;
     scoring?: Scoring;
 }) {
@@ -67,6 +78,8 @@ export default function SignalViewer({
     const [from, setFrom] = useState(0);
     const [windows, setWindows] = useState<Record<number, Window>>({});
     const [error, setError] = useState<string | null>(null);
+    const [filtered, setFiltered] = useState(true);
+    const [scale, setScale] = useState(100);
 
     const epoch = Math.floor(from / seconds) + 1;
     const epochs = Math.ceil(duration / seconds);
@@ -82,7 +95,7 @@ export default function SignalViewer({
         Promise.all(
             selected.map((channel) =>
                 fetch(
-                    `/studies/${studyId}/signal?channel=${channel}&from=${from}&seconds=${seconds}&points=${POINTS}`,
+                    `/studies/${studyId}/signal?channel=${channel}&from=${from}&seconds=${seconds}&points=${POINTS}&filter=${filtered}`,
                     {
                         signal: abort.signal,
                         headers: { Accept: 'application/json' },
@@ -94,7 +107,7 @@ export default function SignalViewer({
             .catch((e: Error) => e.name !== 'AbortError' && setError(e.message));
 
         return () => abort.abort();
-    }, [studyId, selected, from, seconds]);
+    }, [studyId, selected, from, seconds, filtered]);
 
     useEffect(() => {
         if (jump) setFrom(Math.min(Math.floor(jump.at / seconds) * seconds, last));
@@ -165,14 +178,14 @@ export default function SignalViewer({
                     </button>
                     <span className="tabular-nums">
                         Epoch <strong>{epoch}</strong> of {epochs}, {clock(from)}
+                        {startsAt && ` (${timeOfDay(startsAt, from)})`}
                     </span>
                     {current && (
                         <span
-                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${current.edited ? 'bg-violet-100 text-violet-900' : 'bg-slate-100 text-slate-700'}`}
-                            title={current.edited ? 'Stage set by a scorer' : 'Automatic stage'}
+                            className={`rounded px-1.5 py-0.5 text-xs font-semibold ${current.source === 'auto' ? 'bg-slate-100 text-slate-700' : 'bg-violet-100 text-violet-900'}`}
+                            title={STAGE_SOURCE[current.source]}
                         >
-                            {current.stage === 'WAKE' ? 'W' : current.stage === 'REM' ? 'R' : current.stage}
-                            {current.edited ? ' · edited' : ' · auto'}
+                            {STAGE_NAMES[current.stage] ?? current.stage} · {current.source}
                         </span>
                     )}
                     {canStage && (
@@ -213,18 +226,39 @@ export default function SignalViewer({
                             </option>
                         ))}
                     </select>
+                    <label className="flex items-center gap-1.5">
+                        <span className="text-xs text-slate-600">EEG/EOG height</span>
+                        <select value={scale} onChange={(e) => setScale(Number(e.target.value))} className="input">
+                            {SCALES.map((s) => (
+                                <option key={s} value={s}>
+                                    {s ? `±${s} µV` : 'fit each'}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <label
+                        className="flex min-h-9 items-center gap-1.5"
+                        title="Recommended display filters, AASM III.A"
+                    >
+                        <input type="checkbox" checked={filtered} onChange={(e) => setFiltered(e.target.checked)} />
+                        AASM filters
+                    </label>
                 </div>
                 {error && <p className="mb-2 text-sm text-red-600">Could not load signal: {error}</p>}
                 <div className="relative">
                     <div className="divide-y divide-slate-100">
                         {selected.map((i) => (
-                            <Trace key={i} window={windows[i]} label={signals[i].label} />
+                            <Trace key={i} window={windows[i]} label={signals[i].label} scale={scale} />
                         ))}
                     </div>
                     {scoring && selected.length > 0 && <EventOverlay from={from} seconds={seconds} scoring={scoring} />}
                 </div>
                 <p className="mt-2 text-xs text-slate-600">
-                    ← → page epochs. Each trace is auto-scaled to its window.
+                    ← → page epochs. {GRID[seconds] >= 60 ? `${GRID[seconds] / 60} min` : `${GRID[seconds]} s`} between
+                    grid lines.
+                    {scale > 0
+                        ? ' EEG and EOG share one height; dashed lines on EEG are 75 µV apart, the size of a slow wave in N3. Other traces fit their window.'
+                        : ' Each trace is fitted to its own window, so heights cannot be compared.'}
                     {scoring?.editable &&
                         ' At 30 s: W/0, 1, 2, 3, R/5 stage the epoch and move on. Drag across the traces to add an event; click an event to delete it.'}
                 </p>
@@ -302,7 +336,7 @@ function EventOverlay({ from, seconds, scoring }: { from: number; seconds: numbe
     );
 }
 
-function Trace({ window: w, label }: { window?: Window; label: string }) {
+function Trace({ window: w, label, scale }: { window?: Window; label: string; scale: number }) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [size, setWidth] = useState(0);
     const theme = useThemeShown();
@@ -326,15 +360,39 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
         ctx.clearRect(0, 0, el.clientWidth, el.clientHeight);
         if (!w?.min || !w.max || w.min.length === 0) return;
 
-        const lo = Math.min(...w.min);
-        const hi = Math.max(...w.max);
+        const style = getComputedStyle(el);
+        const fixed = scale > 0 && (w.kind === 'eeg' || w.kind === 'eog') && /^[uµμ]V$/i.test(w.unit);
+        // Unfiltered channels can sit on a DC offset, so a fixed height is centred on the window's middle.
+        const middle = fixed && !w.filter ? median(w.min.map((v, i) => (v + w.max![i]) / 2)) : 0;
+        const lo = fixed ? middle - scale : Math.min(...w.min);
+        const hi = fixed ? middle + scale : Math.max(...w.max);
         const span = hi - lo || 1;
         const width = el.clientWidth;
         const height = el.clientHeight - 4;
         const y = (v: number) => 2 + height - ((v - lo) / span) * height;
 
-        ctx.strokeStyle = getComputedStyle(el).color;
         ctx.lineWidth = 1;
+        ctx.strokeStyle = style.getPropertyValue('--color-slate-200');
+        ctx.beginPath();
+        const step = GRID[w.seconds] ?? 0;
+        for (let t = step; step && t < w.seconds; t += step) {
+            ctx.moveTo((t / w.seconds) * width, 0);
+            ctx.lineTo((t / w.seconds) * width, el.clientHeight);
+        }
+        ctx.stroke();
+        if (fixed && w.slow_wave_uv) {
+            ctx.strokeStyle = style.getPropertyValue('--color-slate-400');
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            for (const v of [middle - w.slow_wave_uv / 2, middle + w.slow_wave_uv / 2]) {
+                ctx.moveTo(0, y(v));
+                ctx.lineTo(width, y(v));
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        ctx.strokeStyle = style.color;
         ctx.beginPath();
         w.min.forEach((min, i) => {
             const x = (i / w.min!.length) * width;
@@ -343,7 +401,7 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
             if (i + 1 < w.min!.length) ctx.lineTo(((i + 1) / w.min!.length) * width, y(w.min![i + 1]));
         });
         ctx.stroke();
-    }, [w, size, theme]);
+    }, [w, size, theme, scale]);
 
     return (
         <div className="flex items-center gap-2 py-1">
@@ -354,10 +412,34 @@ function Trace({ window: w, label }: { window?: Window; label: string }) {
                         {fmt(Math.min(...w.min))}…{fmt(Math.max(...w.max!))} {w.unit}
                     </p>
                 )}
+                {w?.filter && (
+                    <p className="text-slate-500">
+                        {[w.filter.low && `>${w.filter.low}`, w.filter.high && `<${w.filter.high}`]
+                            .filter(Boolean)
+                            .join(', ')}{' '}
+                        Hz
+                    </p>
+                )}
             </div>
             <canvas ref={canvas} className="h-16 w-full min-w-0 text-trace" />
         </div>
     );
+}
+
+const STAGE_NAMES: Partial<Record<Stage, string>> = { WAKE: 'W', REM: 'R', UNS: 'Not staged' };
+const STAGE_SOURCE = {
+    edited: 'Stage set by a scorer',
+    imported: 'Stage from the imported manual staging',
+    auto: 'Automatic stage',
+};
+
+function median(values: number[]) {
+    return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+}
+
+function timeOfDay(startsAt: string, seconds: number) {
+    const [h = 0, m = 0, s = 0] = startsAt.split(/[:.]/).map(Number);
+    return clock((h * 3600 + m * 60 + s + seconds) % 86400);
 }
 
 function clock(seconds: number) {

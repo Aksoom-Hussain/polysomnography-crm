@@ -64,7 +64,7 @@ func TestReadHeader(t *testing.T) {
 }
 
 func TestReadWindowEnvelope(t *testing.T) {
-	w, err := ReadWindow(writeFixture(t), 0, 0.5, 1, 2)
+	w, err := ReadWindow(writeFixture(t), 0, 0.5, 1, 2, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,8 +75,25 @@ func TestReadWindowEnvelope(t *testing.T) {
 		t.Fatalf("unexpected window: %+v", w)
 	}
 
-	if _, err := ReadWindow(writeFixture(t), 1, 0, 1, 2); err == nil {
+	if _, err := ReadWindow(writeFixture(t), 1, 0, 1, 2, nil); err == nil {
 		t.Fatal("annotation channel must not be readable as a trace")
+	}
+}
+
+func TestReadWindowFiltersWithMarginButDrawsOnlyTheWindow(t *testing.T) {
+	seen := 0
+	w, err := ReadWindow(writeFixture(t), 0, 0.5, 1, 4, func(s Signal, samples []float64) {
+		seen = len(samples)
+		for i := range samples {
+			samples[i] = float64(i)
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 2 s at 4 Hz: the filter sees all 8 samples, the window starts at the third.
+	if seen != 8 || len(w.Min) != 4 || w.Min[0] != 2 || w.Max[3] != 5 {
+		t.Fatalf("filter saw %d samples, window %+v", seen, w)
 	}
 }
 

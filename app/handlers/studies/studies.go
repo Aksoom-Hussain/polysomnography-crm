@@ -277,7 +277,7 @@ func settingsOf(study *models.Study) settings {
 	if !ok {
 		return out
 	}
-	out.RecordingStart = start.Format("15:04")
+	out.RecordingStart = start.Format("15:04:05")
 	clock := func(sec *float64) *string {
 		if sec == nil {
 			return nil

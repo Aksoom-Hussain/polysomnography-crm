@@ -181,7 +181,7 @@ export default function Show({
             <div
                 role="tablist"
                 aria-label="Study"
-                className="mb-4 flex gap-1 overflow-x-auto border-b border-slate-300"
+                className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-300"
             >
                 {tabs.map((t) => (
                     <button
@@ -240,6 +240,7 @@ export default function Show({
                     duration={study.duration_seconds}
                     jump={jump}
                     active={tab === 'signals'}
+                    startsAt={settings?.recording_start}
                     onMove={setShown}
                     scoring={
                         view
@@ -247,7 +248,10 @@ export default function Show({
                                   events: view.events,
                                   stageAt: (epoch) =>
                                       view.hypnogram[epoch]
-                                          ? { stage: view.hypnogram[epoch], edited: edits.editedEpochs.has(epoch) }
+                                          ? {
+                                                stage: view.hypnogram[epoch],
+                                                source: edits.editedEpochs.has(epoch) ? 'edited' : 'auto',
+                                            }
                                           : undefined,
                                   editable,
                                   onStage: edits.setStage,

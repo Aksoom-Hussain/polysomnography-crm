@@ -188,7 +188,14 @@ type Window struct {
 	Max        []float64 `json:"max"`
 }
 
-func ReadWindow(path string, ch int, from, seconds float64, points int) (*Window, error) {
+// Filter changes a signal's samples in place before they are drawn.
+type Filter func(s Signal, samples []float64)
+
+// filterMargin is how much signal on either side a filter gets to settle, in seconds.
+const filterMargin = 15
+
+// ReadWindow reads one signal between two moments. filter may be nil.
+func ReadWindow(path string, ch int, from, seconds float64, points int, filter Filter) (*Window, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -226,28 +233,44 @@ func ReadWindow(path string, ch int, from, seconds float64, points int) (*Window
 		w.Min[i], w.Max[i] = math.Inf(1), math.Inf(-1)
 	}
 
+	start, end := first, first+count
+	if filter != nil {
+		margin := int64(filterMargin * s.SampleRate)
+		start, end = max(start-margin, 0), min(end+margin, int64(h.Records)*int64(s.SamplesPerRecord))
+	}
+	samples, err := readSamples(f, h, ch, start, end)
+	if err != nil {
+		return nil, err
+	}
+	if filter != nil {
+		filter(s, samples)
+	}
+	for i, v := range samples[first-start : first-start+count] {
+		b := int(int64(i) * int64(buckets) / count)
+		w.Min[b] = math.Min(w.Min[b], v)
+		w.Max[b] = math.Max(w.Max[b], v)
+	}
+
+	return w, nil
+}
+
+// readSamples reads a signal's samples start to end (exclusive) in physical units.
+func readSamples(f io.ReaderAt, h *Header, ch int, start, end int64) ([]float64, error) {
+	s := h.Signals[ch]
 	perRecord := int64(s.SamplesPerRecord)
+	out := make([]float64, 0, end-start)
 	buf := make([]byte, perRecord*2)
-	for record := first / perRecord; record*perRecord < first+count; record++ {
+	for record := start / perRecord; record*perRecord < end; record++ {
 		offset := int64(h.HeaderBytes) + record*h.recordBytes() + h.signalOffset(ch)
 		if _, err := f.ReadAt(buf, offset); err != nil {
 			return nil, fmt.Errorf("edf: read record %d: %w", record, err)
 		}
-
-		for j := range perRecord {
-			n := record*perRecord + j
-			if n < first || n >= first+count {
-				continue
-			}
-
-			v := s.physical(int16(uint16(buf[2*j]) | uint16(buf[2*j+1])<<8))
-			b := int((n - first) * int64(buckets) / count)
-			w.Min[b] = math.Min(w.Min[b], v)
-			w.Max[b] = math.Max(w.Max[b], v)
+		for j := max(start-record*perRecord, 0); j < min(end-record*perRecord, perRecord); j++ {
+			out = append(out, s.physical(int16(uint16(buf[2*j])|uint16(buf[2*j+1])<<8)))
 		}
 	}
 
-	return w, nil
+	return out, nil
 }
 
 func field(b []byte, offset, width int) string {
