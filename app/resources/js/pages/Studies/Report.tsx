@@ -97,7 +97,7 @@ export default function Report({
                             Scoring:{' '}
                             {scoring.edits === 0
                                 ? 'automatic (not reviewed by a scorer)'
-                                : `automatic, reviewed with ${scoring.edits} manual edit${scoring.edits === 1 ? '' : 's'} by ${scoring.editors.join(', ')}${scoring.last_edit ? `, last ${new Date(scoring.last_edit).toLocaleString()}` : ''}`}{' '}
+                                : `${analysis.scoring?.imported ? `manual staging imported (${analysis.scoring.imported.format}), events automatic` : 'automatic'}, reviewed with ${scoring.edits} manual edit${scoring.edits === 1 ? '' : 's'} by ${scoring.editors.join(', ')}${scoring.last_edit ? `, last ${new Date(scoring.last_edit).toLocaleString()}` : ''}`}{' '}
                             (AASM III.D.1)
                         </p>
                         <p className="text-sm text-slate-600">

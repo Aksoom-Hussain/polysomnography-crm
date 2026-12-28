@@ -594,7 +594,7 @@ function Table({
     foot?: [string, string][];
 }) {
     return (
-        <div className="card mb-4 break-inside-avoid overflow-hidden text-sm">
+        <div className="card mb-4 break-inside-avoid overflow-x-auto text-sm">
             <h3 className="flex items-baseline gap-2 px-3 pt-2.5 pb-1 text-sm font-semibold">
                 {title}
                 {rule && <span className="ml-auto text-xs font-normal text-slate-500">AASM {rule}</span>}
