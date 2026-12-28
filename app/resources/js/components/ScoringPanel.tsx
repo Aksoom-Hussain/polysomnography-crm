@@ -5,7 +5,8 @@ import type { ScoredEvent, Stage } from '../types';
 
 export type HistoryRow = {
     id: number;
-    kind: 'epoch' | 'add' | 'delete' | 'reset';
+    kind: 'epoch' | 'add' | 'delete' | 'reset' | 'import';
+    imported?: { format: string; epochs: number };
     epoch: number | null;
     stage: Stage | null;
     event: { type: string; start: number; duration: number; drop?: number } | null;
@@ -210,6 +211,8 @@ export function ScoringHistory({
 
 function describe(h: HistoryRow) {
     if (h.kind === 'reset') return 'Reset to the automatic score';
+    if (h.kind === 'import')
+        return `Imported staging of ${h.imported?.epochs ?? 0} epochs (${h.imported?.format ?? ''})`;
     if (h.kind === 'epoch') return `Epoch ${(h.epoch ?? 0) + 1} (${clock((h.epoch ?? 0) * 30)}) → ${h.stage}`;
     const e = h.event!;
     const what = `${e.type.replace('_', ' ')} at ${clock(e.start)} (${e.duration} s)`;

@@ -267,6 +267,125 @@ def test_swa_dissipation_compares_first_and_last_nrem_period():
     assert az.swa_dissipation(raw, "F4-M1", np.array([N3] * 44), [])["ratio"] is None
 
 
+def test_imported_staging_replaces_automatic_and_is_compared_with_it():
+    assert az.fit_stages(["N2", "ARTIFACT", "REM", "N1"], 3) == ["N2", "UNS", "REM"]
+    assert az.fit_stages(["N2"], 3) == ["N2", "UNS", "UNS"]  # never filled with automatic stages
+
+    manual = ["WAKE", "WAKE", "N2", "N2", "N2", "N2", "REM", "REM", "UNS"]
+    auto = ["WAKE", "N1", "N2", "N2", "N2", "N3", "REM", "REM", "REM"]
+    a = az.agreement(manual, auto)
+    assert a["epochs"] == 8 and a["percent"] == 75.0  # the unscored epoch is left out
+    assert abs(a["kappa"] - (0.75 - 18 / 64) / (1 - 18 / 64)) < 1e-9
+    assert a["stages"]["N2"] == {"manual": 4, "auto": 3, "sensitivity": 0.75, "precision": 1.0}
+    assert a["stages"]["N1"]["sensitivity"] is None  # no manual N1 to find
+    assert a["matrix"][2] == [0, 0, 3, 1, 0]
+    assert az.agreement(["UNS"], ["N2"]) is None
+
+
+def test_hypoxic_burden_is_the_area_of_event_linked_falls():
+    n = 3600
+    stage, spo2 = np.full(n, N2), np.full(n, 96.0)
+    events = []
+    for end in range(300, 3300, 300):  # 10 events, each followed by 20 s at 90%
+        events.append({"type": "hypopnea", "start": end - 20, "duration": 20})
+        spo2[end + 10:end + 30] = 90.0
+    spo2[150:170] = 80.0  # a fall with no event does not count
+    out = az.hypoxic_burden(spo2, stage, events, 1.0)
+    assert out["value"] == 20.0, out  # 10 events x 6% x 20 s = 20 %·min in one hour
+    assert out["window_s"][0] <= 10 and out["window_s"][1] >= 29
+    assert az.hypoxic_burden(spo2, stage, [], 1.0)["value"] == 0.0
+    assert az.hypoxic_burden(np.full(n, np.nan), stage, events, 1.0)["value"] is None
+
+
+def test_aperiodic_exponent_ignores_the_spindle_peak():
+    import mne
+
+    sf, rng = 256, np.random.default_rng(3)
+    n = 20 * az.EPOCH * sf
+    f = np.fft.rfftfreq(n, 1 / sf)
+    white = np.fft.rfft(rng.normal(0, 1, n))
+    background = np.fft.irfft(white / np.maximum(f, 0.1), n)  # amplitude 1/f is power 1/f^2
+    eeg = background / background.std() * 20 + 5 * np.sin(2 * np.pi * 13 * np.arange(n) / sf)
+    raw = mne.io.RawArray(eeg[None] * 1e-6, mne.create_info(["C4-M1"], sf, "eeg"), verbose=False)
+    out = az.aperiodic(raw, "C4-M1", np.full(20, N2), [])
+    assert abs(out["stages"]["N2"]["exponent"] - 2) < 0.15, out
+    assert set(out["stages"]) == {"N2"}
+
+
+def ecg_trace(beats, seconds, sf):
+    x = np.random.default_rng(4).normal(0, 10, seconds * sf)
+    for b in beats:
+        i = int(b * sf)
+        x[i - 5:i + 6] += 1000 * np.hanning(11)
+    return x
+
+
+def test_ecg_rate_and_pauses():
+    sf, stage = 256, np.full(600, N2)
+    beats = [b for b in np.arange(1, 599, 1.0) if b not in (301, 302, 303)]  # 60 bpm with a 4 s pause
+    out, pauses = az.score_ecg(ecg_trace(beats, 600, sf), sf, stage, 50)
+    assert abs(out["mean"] - 60) < 0.5 and abs(out["N2"] - 60) < 0.5
+    assert out["pauses"] == 1 and abs(pauses[0]["duration"] - 4) < 0.1 and pauses[0]["start"] in (299, 300)
+
+    for level in (0, 2400):  # connection lost, or a loose lead at the amplifier's limit: not a pause
+        lost = ecg_trace(beats, 600, sf)
+        lost[301 * sf:303 * sf] = level
+        out, pauses = az.score_ecg(lost, sf, stage, 50)
+        assert pauses == [] and out["longest_pause_s"] < 1.5
+    assert az.score_ecg(ecg_trace(beats, 600, sf), sf, np.zeros(600, int), 50)[1] == []  # awake
+    assert "pauses" not in az.score_ecg(ecg_trace(beats, 600, sf), sf, stage, 4)[0]  # rule starts at 6 years
+
+
+def test_signal_loss_counts_flat_stretches_between_lights():
+    import mne
+
+    sf, stage = 128, np.r_[np.full(60, -1), np.full(540, N2)]
+    x = np.random.default_rng(6).normal(0, 20e-6, sf * 600)
+    for start, seconds in ((10, 20), (100, 30), (200, 60), (400, 0.5)):  # before lights out, two losses, too short
+        x[start * sf:int((start + seconds) * sf)] = 0
+    raw, warn = mne.io.RawArray(x[None], mne.create_info(["C4-M1"], sf, "eeg"), verbose=False), []
+    out = az.signal_loss(raw, "C4-M1", stage, warn)
+    assert out["episodes"] == 2 and out["minutes"] == 1.5 and len(warn) == 1, out
+
+
+def test_amplitude_warning():
+    import mne
+
+    noise = np.random.default_rng(5).normal(0, 20e-6, (1, 128 * 300))
+    for scale, warned in ((1, 0), (1000, 1), (0.001, 1)):
+        raw, warn = mne.io.RawArray(noise * scale, mne.create_info(["C4-M1"], 128, "eeg"), verbose=False), []
+        az.check_amplitude(raw, "C4-M1", warn)
+        assert len(warn) == warned, (scale, warn)
+
+
+def write_edf(path, signals, sf):
+    """Minimal EDF: 1 s records, 0.1 µV steps."""
+    names, n = list(signals), len(next(iter(signals.values()))) // sf
+    f = lambda v, w: str(v).ljust(w).encode()
+    head = f(0, 8) + f("X", 80) + f("X", 80) + f("01.01.85", 8) + f("22.00.00", 8) + f(256 * (len(names) + 1), 8)
+    head += f("", 44) + f(n, 8) + f(1, 8) + f(len(names), 4) + b"".join(f(x, 16) for x in names)
+    for value, width in (("", 80), ("uV", 8), (-3276.8, 8), (3276.7, 8), (-32768, 8), (32767, 8), ("", 80), (sf, 8), ("", 32)):
+        head += f(value, width) * len(names)
+    data = np.array([np.round(np.asarray(signals[x][: n * sf]) * 10) for x in names]).astype("<i2")
+    path.write_bytes(head + data.reshape(len(names), n, sf).transpose(1, 0, 2).tobytes())
+
+
+def test_missing_derivation_is_made_from_its_electrodes():
+    import tempfile
+    from pathlib import Path
+
+    t = np.arange(128 * 60) / 128
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "night.edf"
+        write_edf(path, {"C4": 50 * np.sin(t), "A1": 20 * np.sin(t), "O2": 5 * np.sin(t)}, 128)
+        rec = az.Recording(str(path), [])
+        assert rec.pick(az.EEG) == "C4-A1"  # before the bare electrode C4
+        assert rec.pick(az.OCCIPITAL) == "O2-A1" and rec.pick(az.FRONTAL) is None
+        x, sf = rec.signal("C4-A1")
+        assert sf == 128 and np.abs(x - 30 * np.sin(t)).max() < 0.2
+        assert rec.raw(["O2-A1", "C4-A1"]).ch_names == ["O2-A1", "C4-A1"]
+
+
 if __name__ == "__main__":
     tests = [f for name, f in sorted(globals().items()) if name.startswith("test_")]
     for t in tests:

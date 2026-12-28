@@ -33,6 +33,7 @@ import (
 	"app/handlers/studypatients"
 	"app/handlers/studyreports"
 	"app/handlers/studysignals"
+	"app/handlers/studystagings"
 	"app/handlers/suspensions"
 	"app/handlers/thesisexports"
 	"app/handlers/userpasswords"
@@ -70,6 +71,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/studies/{study}/export", studyexports.Show)
 		route.Post("/studies/{study}/analysis", studyanalyses.Store)
 		route.Post("/studies/{study}/scoring-edits", scoringedits.Store)
+		route.Post("/studies/{study}/staging", studystagings.Store)
 		route.Get("/studies/{study}/report", studyreports.Show)
 		route.Put("/studies/{study}/biomarkers", studybiomarkers.Update)
 		route.Put("/studies/{study}/measurements", studymeasurements.Update)

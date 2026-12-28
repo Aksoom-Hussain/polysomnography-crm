@@ -14,16 +14,17 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | GET | /patients/{patient} | patients.Show | same; researchers get only the research-ready recordings, else 404 |
 | POST | /patients/{patient}/summary | patientsummaries.Store | viewers of the patient; queues `WriteSummary` |
 | POST | /comparison/summary | comparisonsummaries.Store | all, over their own cohort; queues `WriteSummary` |
-| GET | /comparison?group_by= | comparisons.Index | all; same cohort rule as the thesis export |
+| GET | /comparison?group_by= | comparisons.Index | all; same cohort rule as the thesis export. The group tests load in a second request (`tests`) |
 | GET | /studies | studies.Index | all; researchers see only consented, de-identified studies |
 | POST | /studies | studies.Store | admin, clinician; EDF upload (up to 8 GB a request), files each under its patient and queues analysis |
 | GET | /exports/thesis | thesisexports.Show | all; researchers only research-ready rows |
 | GET | /studies/{study} | studies.Show | viewers of the study |
 | PUT | /studies/{study} | studies.Update | admin, clinician (lights, study type, O2) |
-| GET | /studies/{study}/signal | studysignals.Show | viewers; windowed min/max per channel for the viewer |
+| GET | /studies/{study}/signal | studysignals.Show | viewers; windowed min/max per channel for the viewer, `filter=true` applies the AASM display filter (`docs/aasm/aasm.go`) |
 | GET | /studies/{study}/export | studyexports.Show | viewers; de-identified EDF only |
 | POST | /studies/{study}/analysis | studyanalyses.Store | admin, clinician; queues `AnalyzeStudy` |
 | POST | /studies/{study}/scoring-edits | scoringedits.Store | admin, clinician |
+| POST | /studies/{study}/staging | studystagings.Store | admin, clinician; needs an analysis. Reads a manual hypnogram (`support/hypnogram`), keeps the stages and not the file |
 | GET | /studies/{study}/report | studyreports.Show | viewers; identity, attachments, STOP-Bang prefill and links only for admin/clinician |
 | PUT | /studies/{study}/biomarkers | studybiomarkers.Update | admin, clinician |
 | PUT | /studies/{study}/measurements | studymeasurements.Update | admin, clinician |

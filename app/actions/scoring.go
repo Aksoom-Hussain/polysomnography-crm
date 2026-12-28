@@ -11,7 +11,13 @@ import (
 
 type ScoringHistoryRow struct {
 	models.ScoringEdit
-	UserName string `json:"user_name"`
+	UserName string           `json:"user_name"`
+	Imported *ImportedSummary `json:"imported,omitempty"`
+}
+
+type ImportedSummary struct {
+	Format string `json:"format"`
+	Epochs int    `json:"epochs"`
 }
 
 // ScoringSummary says whether a score is automatic or edited and by whom (AASM III.D.1).
@@ -63,7 +69,11 @@ func ScoringHistory(ctx context.Context, study *models.Study, limit int) ([]Scor
 			summary.LastEdit = &e.CreatedAt
 		}
 		if i < limit {
-			rows = append(rows, ScoringHistoryRow{ScoringEdit: e, UserName: name})
+			row := ScoringHistoryRow{ScoringEdit: e, UserName: name}
+			if e.Staging != nil {
+				row.Imported = &ImportedSummary{Format: e.Staging.V.Format, Epochs: e.Staging.V.Scored()}
+			}
+			rows = append(rows, row)
 		}
 	}
 

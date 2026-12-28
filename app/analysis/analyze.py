@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import yasa
 from scipy.integrate import simpson
-from scipy.signal import butter, hilbert, sosfiltfilt, spectrogram, welch
+from scipy.signal import butter, find_peaks, hilbert, sosfiltfilt, spectrogram, welch
 
 warnings.filterwarnings("ignore")
 mne.set_log_level("ERROR")
@@ -47,11 +47,12 @@ SLEEP = (1, 2, 3, 4)
 REM = 4
 
 EEG = ["C4:M1", "C3:M2", "C4-M1", "C3-M2", "C4-A1", "C3-A2", "EEG C4-A1", "EEG C3-A2", "C4", "C3"]
-FRONTAL = ["F4:M1", "F3:M2", "F4-M1", "F3-M2"]
-OCCIPITAL = ["O2:M1", "O1:M2", "O2-M1", "O1-M2"]
-EOG = ["E1:M2", "E1-M2", "LOC", "EOG LOC-A2", "E1"]
-EOG_RIGHT = ["E2:M2", "E2-M2", "E2:M1", "ROC", "EOG ROC-A1", "E2"]
-EMG = ["Chin 1", "Chin 2", "Chin", "EMG Chin", "Chin1-Chin2"]
+FRONTAL = ["F4:M1", "F3:M2", "F4-M1", "F3-M2", "F4-A1", "F3-A2"]
+OCCIPITAL = ["O2:M1", "O1:M2", "O2-M1", "O1-M2", "O2-A1", "O1-A2"]
+EOG = ["E1:M2", "E1-M2", "LOC-A2", "LOC1-A2", "LOC", "EOG LOC-A2", "E1"]
+EOG_RIGHT = ["E2:M2", "E2-M2", "E2:M1", "ROC-A2", "ROC1-A2", "ROC", "EOG ROC-A1", "E2"]
+EMG = ["Chin 1", "Chin 2", "Chin", "EMG Chin", "Chin1-Chin2", "EMG1-EMG2"]
+ECG = ["ECG", "EKG", "ECG II", "ECG1-ECG2"]
 SPO2 = ["SPO2", "SpO2", "SaO2", "SAO2"]
 PULSE = ["Pulse", "Pulse Rate", "HR", "PR"]
 THERMAL = ["Flow Th", "Thermistor", "Thermal", "Oronasal Thermal", "Airflow"]
@@ -75,12 +76,15 @@ def main(argv=None):
 
     edits = read_edits(args.edits)
     raw = rec.raw([c for c in dict.fromkeys([eeg, eog, emg, frontal, occipital, roc]) if c])
+    section(warn, "EEG amplitude", check_amplitude, raw, eeg, warn)
     if edits["auto"]:
         auto, confidence = edits["auto"]["hypnogram"], edits["auto"]["confidence"]
     else:
         hyp = yasa.SleepStaging(raw, eeg, eog_name=eog, emg_name=emg).predict()
         auto, confidence = hyp.hypno.astype(str).tolist(), hyp.proba.max(axis=1).round(2).tolist()
-    labels, edited_epochs = apply_epoch_edits(auto, edits["epochs"])
+    imported = edits["imported"]
+    base = fit_stages(imported["stages"], len(auto)) if imported else auto
+    labels, edited_epochs = apply_epoch_edits(base, edits["epochs"])
     hypno = np.array([STAGES.index(s) if s in STAGES else -1 for s in labels])
 
     e0, e1 = lights_window(len(hypno), args.lights_out, args.lights_on)
@@ -119,19 +123,27 @@ def main(argv=None):
         "confidence": confidence,
         "scoring": {
             "edited_epochs": edited_epochs,
+            "imported": imported and {"format": imported["format"], "epochs": sum(s in STAGES for s in base)},
             "added_events": len(edits["added"]),
             "deleted_events": len(edits["deleted"]),
         },
         "stats": stats,
-        "rules": {"stats": "II.1.B", "staging": "IV.1 (automatic, YASA)" + (" with manual edits" if edited_epochs else "")},
+        "rules": {"stats": "II.1.B", "staging": ("IV.1 (manual, imported)" if imported else "IV.1 (automatic, YASA)")
+                  + (" with manual edits" if edited_epochs else "")},
         "events": [],
         "warnings": warn,
     }
+    if imported:
+        result["agreement"] = agreement(labels[e0:e1], auto[e0:e1])
+        if unscored := sum(s not in STAGES for s in labels[e0:e1]):
+            warn.append(f"The imported staging leaves {unscored} epochs between lights out and lights on unscored; "
+                        "they count as neither sleep nor wake.")
     if stats["TRT"] < 120:
         warn.append("Less than 2 h between lights out and on: indices are unreliable.")
 
     lit = hypno.copy()
     lit[:e0], lit[e1:] = -1, -1
+    result["signal_loss"] = section(warn, "Signal loss", signal_loss, raw, eeg, stage, warn)
     arousals = section(warn, "Arousals", score_arousals, raw, eeg, occipital, emg, stage) or []
     arousals = apply_event_edits(arousals, {"arousal"}, edits, stage)
     result["rules"]["arousal"] = AROUSAL["rule"]
@@ -141,6 +153,7 @@ def main(argv=None):
         warn, "Microstructure", microstructure, raw, lit, leads, eeg, frontal or eeg, eog, roc, arousals)
     result["bandpower"] = section(warn, "Band power", bandpower, raw, eeg, lit, arousals)
     result["spectral"] = section(warn, "Spectral power", spectral, raw, eeg, frontal or eeg, lit, arousals)
+    result["aperiodic"] = section(warn, "Aperiodic slope", aperiodic, raw, eeg, lit, arousals)
 
     spo2 = section(warn, "SpO2", rec.oximetry_series, rec.pick(SPO2), len(stage))
     if spo2 is not None:
@@ -170,6 +183,9 @@ def main(argv=None):
             respiratory_events = apply_event_edits(respiratory_events, RESPIRATORY_TYPES, edits, stage)
             result["respiratory"] = respiratory_summary(respiratory_events, stats, population, skipped_wake)
             result["respiratory"].update(pressure_channel=pressure, thermal_channel=thermal, effort_channel=effort)
+            if spo2 is not None:
+                result["respiratory"]["hypoxic_burden"] = section(
+                    warn, "Hypoxic burden", hypoxic_burden, spo2, stage, respiratory_events, tst_h)
             result["events"] += respiratory_events
             result["rules"].update(apnea=APNEA["rule"], hypopnea=HYPOPNEA_1A["rule"], hypopnea_4=HYPOPNEA_1B["rule"])
     else:
@@ -184,6 +200,17 @@ def main(argv=None):
             result["events"] += cardiac_events
             result["rules"].update(tachycardia=CARDIAC["sinus_tachycardia"]["rule"],
                                    bradycardia=CARDIAC["sinus_bradycardia"]["rule"])
+
+    if ecg := rec.pick(ECG):
+        res = section(warn, "ECG", score_ecg, *rec.signal(ecg), stage, args.age)
+        if res:
+            result["channels"]["ecg"] = ecg
+            result["ecg"], pauses = res
+            result["events"] += pauses
+            result["rules"]["asystole"] = CARDIAC["asystole"]["rule"]
+            if pauses:
+                warn.append(f"{len(pauses)} possible cardiac pause(s) over {CARDIAC['asystole']['pause_gt_s']} s "
+                            "(VI.B.3): check each on the ECG trace.")
 
     legs = [(name, *rec.signal(name)) for name in (rec.pick(names) for names in LEGS) if name]
     plm_events = []
@@ -219,9 +246,9 @@ EDITABLE_TYPES = RESPIRATORY_TYPES | {"arousal", "desaturation", "plm"}
 
 
 def read_edits(source):
-    """Manual scoring edits (III.A.5): epoch stages, added events, deleted events, and the automatic
-    hypnogram to apply them to (so YASA does not re-stage the night)."""
-    empty = {"auto": None, "epochs": {}, "added": [], "deleted": []}
+    """Manual scoring edits (III.A.5): an imported hypnogram, epoch stages, added events, deleted events, and the
+    automatic hypnogram to apply them to (so YASA does not re-stage the night)."""
+    empty = {"auto": None, "imported": None, "epochs": {}, "added": [], "deleted": []}
     if not source:
         return empty
     data = json.load(sys.stdin if source == "-" else open(source))
@@ -239,6 +266,36 @@ def apply_epoch_edits(auto, epochs):
             labels[i] = stage
             edited.append(i)
     return labels, sorted(edited)
+
+
+def fit_stages(stages, n):
+    """The imported hypnogram on the recording's epochs; what it does not stage is UNS, never the automatic stage."""
+    known = [s if s in STAGES else "UNS" for s in stages[:n]]
+    return known + ["UNS"] * (n - len(known))
+
+
+def agreement(manual, auto):
+    """Epoch-by-epoch agreement of automatic with manual staging: percent, Cohen's kappa, and per stage the share of
+    manual epochs found (sensitivity) and of automatic epochs confirmed (precision). Rows of the matrix are manual."""
+    pairs = [(STAGES.index(m), STAGES.index(a)) for m, a in zip(manual, auto) if m in STAGES and a in STAGES]
+    if not pairs:
+        return None
+    matrix = np.zeros((len(STAGES), len(STAGES)), dtype=int)
+    for m, a in pairs:
+        matrix[m, a] += 1
+    n, hits = matrix.sum(), np.diag(matrix)
+    of_manual, of_auto = matrix.sum(axis=1), matrix.sum(axis=0)
+    observed, expected = hits.sum() / n, (of_manual * of_auto).sum() / n**2
+    share = lambda k, total: float(k / total) if total else None
+    return {
+        "epochs": int(n),
+        "percent": round(float(observed) * 100, 1),
+        "kappa": float((observed - expected) / (1 - expected)) if expected < 1 else None,
+        "stages": {name: {"manual": int(of_manual[i]), "auto": int(of_auto[i]),
+                          "sensitivity": share(hits[i], of_manual[i]), "precision": share(hits[i], of_auto[i])}
+                   for i, name in enumerate(STAGES)},
+        "matrix": matrix.tolist(),
+    }
 
 
 def overlaps(a, b):
@@ -284,11 +341,19 @@ def section(warn, name, fn, *args):
 
 
 class Recording:
-    """Reads channels on demand and skips ones that are flat or disconnected."""
+    """Reads channels on demand and skips ones that are flat or disconnected. A derivation the file lacks, such as
+    C4-M1, is made from its two electrodes when both were recorded."""
 
     def __init__(self, path, warn):
         self.path, self.warn = path, warn
-        self.labels = mne.io.read_raw_edf(path, preload=False, encoding="latin1").ch_names
+        header = mne.io.read_raw_edf(path, preload=False, encoding="latin1")
+        self.labels, self.units = header.ch_names, dict(header._orig_units)
+        self.derived = {}
+        for name in EEG + FRONTAL + OCCIPITAL + EOG + EOG_RIGHT + EMG + ECG:
+            pair = tuple(name.split("-"))
+            if name not in self.labels and len(pair) == 2 and all(p in self.labels for p in pair):
+                self.derived[name] = pair
+        self.labels = self.labels + list(self.derived)
         self.cache, self.rejected, self.last = {}, set(), None
 
     def pick(self, names):
@@ -305,12 +370,19 @@ class Recording:
         return None
 
     def raw(self, names):
-        return mne.io.read_raw_edf(self.path, include=names, preload=True, encoding="latin1")
+        files = dict.fromkeys(p for name in names for p in self.derived.get(name, (name,)))
+        raw = mne.io.read_raw_edf(self.path, include=list(files), preload=True, encoding="latin1")
+        made = [name for name in names if name in self.derived]
+        if made:
+            data = np.array([np.subtract(*raw.get_data(picks=list(self.derived[name]))) for name in made])
+            raw.add_channels([mne.io.RawArray(data, mne.create_info(made, raw.info["sfreq"], "eeg"))], force_update_info=True)
+        return raw.pick(names)
 
     def signal(self, name):
         if name not in self.cache:
             raw = self.raw([name])
-            micro = raw._orig_units.get(name) in ("µV", "uV")  # MNE types every EDF channel as EEG
+            unit = self.units.get(self.derived.get(name, (name,))[0])
+            micro = unit in ("µV", "uV")  # MNE types every EDF channel as EEG
             self.cache[name] = (raw.get_data(units="uV" if micro else None)[0], raw.info["sfreq"])
         return self.cache[name]
 
@@ -330,6 +402,43 @@ class Recording:
     def envelope(self, name, n):
         x, sf = self.signal(name)
         return fit(envelope(x, sf), n, np.nan)
+
+
+PLAUSIBLE_EEG_UV = (2, 150)  # typical SD of a 30 s epoch of scalp EEG, with a wide margin
+
+
+def check_amplitude(raw, channel, warn):
+    """N3 and slow waves are scored on absolute µV (IV.5), so a file with the wrong scaling must not pass silently."""
+    x, n = raw.get_data(picks=[channel], units="uV")[0], int(EPOCH * raw.info["sfreq"])
+    if len(x) < n:
+        return
+    sd = float(np.median(x[: len(x) // n * n].reshape(-1, n).std(axis=1)))
+    if not PLAUSIBLE_EEG_UV[0] <= sd <= PLAUSIBLE_EEG_UV[1]:
+        warn.append(f"{channel} has an implausible EEG amplitude (typical SD {sd:.3g} µV): check the units and scaling of "
+                    "the export. Staging, slow waves and power depend on them.")
+
+
+def lost_samples(x, sf, min_s):
+    """Samples in stretches of at least min_s where the signal does not change at all, as when a wireless headbox
+    loses its connection or a lead comes off. A recorded signal always carries some noise."""
+    lost = np.zeros(len(x), dtype=bool)
+    for a, b in runs(np.abs(np.diff(x)) < 1e-9):
+        if b - a >= min_s * sf:
+            lost[a:b + 1] = True
+    return lost
+
+
+def signal_loss(raw, channel, stage, warn):
+    sf = raw.info["sfreq"]
+    lost = lost_samples(raw.get_data(picks=[channel], units="uV")[0], sf, 1)
+    lit = np.repeat(stage >= 0, int(round(sf)))
+    k = min(len(lit), len(lost))
+    out = {"channel": channel, "minutes": round(float((lost[:k] & lit[:k]).sum() / sf / 60), 1),
+           "episodes": sum(bool(lit[min(a, k - 1)]) for a, _ in runs(lost[:k]))}
+    if out["minutes"] >= 1:
+        warn.append(f"The signal was lost {out['episodes']} times between lights out and on, {out['minutes']} min in all "
+                    f"({channel} completely flat): staging and events there are unreliable.")
+    return out
 
 
 def is_flat(x, sf=None, window_s=300):
@@ -564,6 +673,24 @@ def spectral(raw, eeg, frontal, hypno, arousals):
             "swa_dissipation": swa_dissipation(raw, frontal, hypno, arousals)}
 
 
+APERIODIC_BAND = (1, 30)
+
+
+def aperiodic(raw, eeg, hypno, arousals):
+    """Exponent of the 1/f background of the EEG spectrum per stage outside arousals, by IRASA, which separates it
+    from oscillations such as spindles. A larger exponent is a steeper spectrum (deeper sleep)."""
+    low = raw.copy().pick([eeg]).resample(128)  # IRASA stretches the band by up to 1.95, which still fits below 64 Hz
+    up, sf = clean_hypno(low, hypno, eeg, arousals)
+    x = low.get_data(units="uV")[0]
+    out = {}
+    for code, name in enumerate(STAGES):
+        if (up == code).sum() < 4 * EPOCH * sf:
+            continue
+        fit_params = yasa.irasa(x[up == code], sf=sf, ch_names=[eeg], band=APERIODIC_BAND, return_fit=True)[-1].iloc[0]
+        out[name] = {"exponent": -float(fit_params["Slope"]), "r2": float(fit_params["R^2"])}
+    return {"channel": eeg, "band_hz": list(APERIODIC_BAND), "method": "yasa.irasa", "stages": out}
+
+
 def swa_dissipation(raw, channel, hypno, arousals):
     sf = raw.info["sfreq"]
     x = raw.get_data(picks=[channel], units="uV")[0]
@@ -790,6 +917,40 @@ def respiratory_summary(events, stats, population, skipped_wake):
     }
 
 
+def hypoxic_burden(spo2, stage, events, tst_h):
+    """Azarbarzin et al., Eur Heart J 2019: area of the SpO2 fall linked to apneas and hypopneas, per hour of sleep.
+
+    The window is the same for every event: between the peaks on either side of the dip in the average SpO2 curve
+    around the event ends. The baseline is each event's highest SpO2 in the 100 s before its end. A second shared by
+    two windows counts once."""
+    if not tst_h:
+        return None
+    before, after = 100, 100
+    padded = np.concatenate([np.full(before, np.nan), spo2, np.full(after + 1, np.nan)])
+    ends = [min(int(e["start"] + e["duration"]), len(spo2)) for e in events]
+    curves = np.array([padded[end:end + before + after + 1] for end in ends]).reshape(-1, before + after + 1)
+    curves = curves[~np.isnan(curves).all(axis=1)]
+    out = {"unit": "%·min/h", "events": len(curves), "method": "Azarbarzin 2019"}
+    if not len(curves):
+        return {**out, "value": 0.0 if not events else None, "window_s": None}
+    average = np.nan_to_num(np.nanmean(curves, axis=0), nan=np.nanmax(curves))
+    nadir = before + int(np.argmin(average[before:before + 61]))
+    first = nadir - 90 + int(np.argmax(average[nadir - 90:nadir + 1])) if nadir >= 90 else int(np.argmax(average[:nadir + 1]))
+    last = nadir + int(np.argmax(average[nadir:]))
+
+    area, counted = 0.0, set()
+    for end in ends:
+        pre = padded[end:end + before + 1]
+        if np.isnan(pre).all():
+            continue
+        baseline = np.nanmax(pre)
+        for t in range(end + first - before, end + last - before + 1):
+            if 0 <= t < len(spo2) and t not in counted and not np.isnan(spo2[t]):
+                counted.add(t)
+                area += max(baseline - spo2[t], 0)
+    return {**out, "value": round(float(area / 60 / tst_h), 1), "window_s": [first - before, last - before]}
+
+
 def classify_apnea(effort):
     """VIII.1.C.2-4: obstructive if effort persists, central if absent throughout, mixed if absent then present."""
     absent = effort < 0.25  # ponytail: "absent effort" = belt amplitude <25% of its own baseline
@@ -862,6 +1023,47 @@ def score_heart_rate(hr, stage, age):
         out[name] = {"episodes": len(spans),
                      "extreme": round(float(extreme(hr[np.concatenate([np.arange(a, b) for a, b in spans])])), 1) if spans else None}
     return out, events
+
+
+def r_peaks(x, sf):
+    """Sample index of each heartbeat: peaks of the smoothed squared slope of the 5-25 Hz ECG that reach 30% of the
+    typical beat within 5 s."""
+    sos = butter(3, (5, 25), btype="band", fs=sf, output="sos")
+    window = max(int(0.12 * sf), 1)
+    energy = np.convolve(np.gradient(sosfiltfilt(sos, x)) ** 2, np.ones(window) / window, "same")
+    step = int(round(sf))
+    peak = pd.Series(energy[: len(energy) // step * step].reshape(-1, step).max(axis=1))
+    level = np.repeat(peak.rolling(11, center=True, min_periods=1).median().to_numpy(), step)
+    level = fit(level, len(energy), level[-1])
+    found, _ = find_peaks(energy, distance=max(int(0.3 * sf), 1))
+    return found[energy[found] > 0.3 * level[found]]
+
+
+def score_ecg(x, sf, stage, age):
+    """Heart rate from the ECG, and pauses between beats that meet asystole (VI.B.3). Rhythm is not classified."""
+    rule = CARDIAC["asystole"]
+    beats = r_peaks(x, sf) / sf
+    if len(beats) < 2:
+        raise ValueError("no heartbeats found")
+    rr, at = np.diff(beats), np.minimum(beats[1:].astype(int), len(stage) - 1)
+    normal = (rr >= 0.3) & (rr <= 2)
+    asleep = normal & np.isin(stage[at], SLEEP)
+    out = {"beats": int(np.isin(stage[at], SLEEP).sum()), "mean": round(float(60 / rr[asleep].mean()), 1) if asleep.any() else None}
+    for code, name in enumerate(STAGES):
+        sel = normal & (stage[at] == code)
+        if sel.sum() >= 60:
+            out[name] = round(float(60 / rr[sel].mean()), 1)
+
+    lost = lost_samples(x, sf, 0.2)  # flat or at the amplifier's limit: no signal, so no telling what the heart did
+    lit = [(a, a + d) for a, d in zip(beats, rr)
+           if in_sleep(stage, int(a), int(a + d)) and not lost[int(a * sf):int((a + d) * sf) + 1].any()]
+    out["longest_pause_s"] = round(float(max((b - a for a, b in lit), default=0)), 1)
+    if age is not None and age < rule["min_age_years"]:
+        return out, []
+    pauses = [{"type": "asystole", "start": int(a), "duration": round(float(b - a), 1), "stage": event_stage(stage, int(a), int(b))}
+              for a, b in lit if b - a > rule["pause_gt_s"]]
+    out["pauses"] = len(pauses)
+    return out, pauses
 
 
 def leg_activity(x, sf):

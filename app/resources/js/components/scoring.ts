@@ -13,8 +13,8 @@ export const EDITABLE: ScoredEvent['type'][] = [
     'plm',
 ];
 
-/** Every scored event a scorer may delete; heart-rate episodes are derived, not scored. */
-export const deletable = (e: ScoredEvent) => e.type !== 'tachycardia' && e.type !== 'bradycardia';
+/** Every scored event a scorer may delete; heart-rate episodes and pauses are derived, not scored. */
+export const deletable = (e: ScoredEvent) => !['tachycardia', 'bradycardia', 'asystole'].includes(e.type);
 
 export const EVENT_COLORS: Record<string, string> = {
     obstructive_apnea: 'var(--event-red)',
@@ -27,6 +27,7 @@ export const EVENT_COLORS: Record<string, string> = {
     plm: 'var(--event-green)',
     tachycardia: 'var(--event-pink)',
     bradycardia: 'var(--event-pink)',
+    asystole: 'var(--event-red)',
 };
 
 export function eventLabel(e: ScoredEvent) {

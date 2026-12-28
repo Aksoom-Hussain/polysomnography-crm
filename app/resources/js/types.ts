@@ -177,7 +177,8 @@ export type ScoredEvent = {
         | 'arousal'
         | 'plm'
         | 'tachycardia'
-        | 'bradycardia';
+        | 'bradycardia'
+        | 'asystole';
     start: number;
     duration: number;
     stage?: Stage;
@@ -204,7 +205,27 @@ export type Analysis = {
     hypnogram: Stage[];
     auto_hypnogram?: Stage[];
     confidence: number[];
-    scoring?: { edited_epochs: number[]; added_events: number; deleted_events: number };
+    scoring?: {
+        edited_epochs: number[];
+        imported?: { format: string; epochs: number } | null;
+        added_events: number;
+        deleted_events: number;
+    };
+    /** Automatic against imported manual staging. */
+    agreement?: {
+        epochs: number;
+        percent: number;
+        kappa: Maybe;
+        stages: Record<Exclude<Stage, 'UNS'>, { manual: number; auto: number; sensitivity: Maybe; precision: Maybe }>;
+    } | null;
+    signal_loss?: { channel: string; minutes: number; episodes: number } | null;
+    aperiodic?: {
+        channel: string;
+        band_hz: number[];
+        method: string;
+        stages: Partial<Record<Stage, { exponent: Maybe; r2: Maybe }>>;
+    } | null;
+    ecg?: { beats: number; mean: Maybe; longest_pause_s: number; pauses?: number } & Partial<Record<Stage, number>>;
     stats: Record<string, Maybe>;
     rules: Record<string, string>;
     warnings: string[];
@@ -290,6 +311,7 @@ export type Analysis = {
         severity_source: string;
         hypopnea_rule: string;
         cheyne_stokes: { present: boolean; events: number; rule: string };
+        hypoxic_burden?: { value: Maybe; unit: string; events: number; method: string } | null;
     };
     plm?: {
         channels: string[];

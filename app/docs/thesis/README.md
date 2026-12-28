@@ -169,10 +169,9 @@ amplitude, slow-wave peak-to-peak and negative-peak amplitude, and spindle oscil
 
 Gaps to close before the thesis analysis:
 
-1. **Manual hypnogram as input.** The protocol wants manual (DOMINO) staging. The CRM stages with YASA and lets
-   clinicians edit epochs over `auto_hypnogram`. Either re-score every epoch in the CRM, or import the DOMINO
-   hypnogram. Either way, the microstructure must be run on the final manual stages, and `rules.staging` must say
-   so.
+1. **Manual hypnogram as input.** Closed: import the DOMINO sleep profile on the study's Signals and scoring tab, or edit
+   epochs there. Everything is then computed on the manual stages and `rules.staging` says "manual, imported". Still
+   to do for every thesis night; `staging` in the export shows which are done.
 2. **Channel choice for each metric.** Six EEG channels are exported, so fix in the protocol which one (or the mean
    of which ones) each metric uses. AASM practice: slow waves frontal (F4-M1), spindles central (C4-M1).
 3. **Delta power: absolute or relative**, and which channel. Not specified. Relative is stored today.
@@ -194,6 +193,8 @@ researchers can read them (no identifiers).
 ## Statistics
 
 - Continuous data: mean ± SD if normal, median (IQR) if not. Categorical data: n (%).
+- The comparison page (`/comparison`) runs these tests, with Welch's form of the unpaired t-test and a
+  Benjamini-Hochberg adjusted p next to the plain one; the protocol names neither, so agree both with the statistician.
 - Normality: Shapiro-Wilk.
 - Between groups: unpaired t-test, or Mann-Whitney U.
 - Correlation of EEG spectral parameters with sleepiness measures (MSL, ESS): Pearson r, or Spearman ρ.
@@ -207,10 +208,10 @@ research consent and an analysis, ordered by subject code (MSLT and MWT recordin
 list. Columns, in order: subject code; `patient` (the patient's pseudonym, the same on every night of one person);
 `group` (blank until all five naps are in), `mslt_naps`, `mslt_msl_min`,
 `soremp_count`; age in whole years at the study, sex; height, weight, BMI, neck; STOP-Bang, ESS and FSS totals; TST, SE,
-sleep and REM latency, WASO, stage percentages, arousal index, AHI, AHI 4%, ODI 3%, SpO₂ nadir, PLMI; for N2 then
-N3, spindle density, duration and frequency, slow-wave density, slope and frequency, and relative delta power; the
-spindle and slow-wave channels; the blood results with their collection date; the staging rule, the number of
-manually edited epochs, the analysis engine and time. A blank cell is a value the study doesn't have; nothing is
+sleep and REM latency, WASO, stage percentages, arousal index, AHI, AHI 4%, ODI 3%, SpO₂ nadir, sleep below 90%, hypoxic burden, PLMI; for N2 then
+N3, spindle density, duration and frequency, 1/f exponent, slow-wave density, slope and frequency, and relative delta power; the
+spindle and slow-wave channels; the blood results with their collection date; the staging rule, its
+kappa against the automatic staging, minutes of lost signal, the number of manually edited epochs, the analysis engine and time. A blank cell is a value the study doesn't have; nothing is
 required at entry. No name, patient ID, birthdate or recording date is exported. Each export writes an audit entry
 per study.
 

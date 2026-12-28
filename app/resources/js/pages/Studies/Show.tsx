@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { AnalysisSummary, Hypnogram, Warnings } from '../../components/AnalysisPanel';
 import Icon from '../../components/Icon';
+import ImportStaging from '../../components/ImportStaging';
 import { deletable, useScoringEdits } from '../../components/scoring';
 import {
     NewEventForm,
@@ -250,7 +251,11 @@ export default function Show({
                                       view.hypnogram[epoch]
                                           ? {
                                                 stage: view.hypnogram[epoch],
-                                                source: edits.editedEpochs.has(epoch) ? 'edited' : 'auto',
+                                                source: edits.editedEpochs.has(epoch)
+                                                    ? 'edited'
+                                                    : analysis?.scoring?.imported
+                                                      ? 'imported'
+                                                      : 'auto',
                                             }
                                           : undefined,
                                   editable,
@@ -268,6 +273,9 @@ export default function Show({
                         edits={edits}
                         canEdit={canEditScoring && !pending}
                     />
+                )}
+                {canEditScoring && (
+                    <ImportStaging studyId={study.id} unsaved={edits.count > 0} busy={pending || edits.awaiting} />
                 )}
             </div>
 

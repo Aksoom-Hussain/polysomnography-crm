@@ -14,6 +14,7 @@ const EVENT_TRACKS: { label: string; types: ScoredEvent['type'][]; color: string
     { label: 'Arousal', types: ['arousal'], color: 'var(--event-cyan)' },
     { label: 'PLM', types: ['plm'], color: 'var(--event-green)' },
     { label: 'HR', types: ['tachycardia', 'bradycardia'], color: 'var(--event-pink)' },
+    { label: 'Pause', types: ['asystole'], color: 'var(--event-red)' },
 ];
 const SEVERITY: Record<string, string> = {
     normal: 'bg-emerald-100 text-emerald-800',
@@ -46,8 +47,9 @@ export function Hypnogram({
     const path = hypnogram
         .map((stage, i) => {
             const row = ROWS.indexOf(stage);
-            const y = (row < 0 ? 0 : row) * rowH + rowH / 2;
-            return `${i === 0 ? 'M' : 'L'}${x(i * epoch)},${y} L${x((i + 1) * epoch)},${y}`;
+            if (row < 0) return ''; // an epoch nobody staged is a gap, not wake
+            const y = row * rowH + rowH / 2;
+            return `${ROWS.includes(hypnogram[i - 1]) ? 'L' : 'M'}${x(i * epoch)},${y} L${x((i + 1) * epoch)},${y}`;
         })
         .join(' ');
 
@@ -192,7 +194,8 @@ export function Warnings({ analysis }: { analysis: Analysis }) {
 }
 
 export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
-    const { stats, respiratory: resp, spo2, pulse, plm, arousals, microstructure: micro } = analysis;
+    const { stats, respiratory: resp, spo2, pulse, ecg, plm, arousals, microstructure: micro, agreement } = analysis;
+    const burden = resp?.hypoxic_burden;
 
     return (
         <div className="space-y-4">
@@ -238,8 +241,34 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                         ['Sleep period', min(stats.SPT)],
                         ['Wake after lights out', min(stats.WAKE)],
                         ['Lights from', analysis.lights.source === 'clinician' ? 'clinician entry' : 'whole recording'],
+                        ...(analysis.signal_loss?.episodes
+                            ? ([
+                                  [
+                                      `Signal lost · ${analysis.signal_loss.channel}`,
+                                      `${analysis.signal_loss.minutes} min in ${analysis.signal_loss.episodes} ${analysis.signal_loss.episodes === 1 ? 'gap' : 'gaps'}`,
+                                  ],
+                              ] as [string, string][])
+                            : []),
                     ]}
                 />
+                {agreement && (
+                    <Table
+                        title="Automatic against manual staging"
+                        head={['Stage', 'Manual epochs', 'Found', 'Confirmed']}
+                        rows={(['WAKE', 'N1', 'N2', 'N3', 'REM'] as const).map((s) => [
+                            s === 'WAKE' ? 'Wake' : s,
+                            agreement.stages[s].manual,
+                            share(agreement.stages[s].sensitivity),
+                            share(agreement.stages[s].precision),
+                        ])}
+                        foot={[
+                            ['Agreement', `${agreement.percent}% of ${agreement.epochs} epochs`],
+                            ["Cohen's κ", agreement.kappa != null ? agreement.kappa.toFixed(2) : '—'],
+                            ['Found', 'manual epochs the automatic staging also gave this stage'],
+                            ['Confirmed', 'automatic epochs of this stage the scorer agreed with'],
+                        ]}
+                    />
+                )}
                 {resp ? (
                     <Table
                         title="Respiratory"
@@ -302,8 +331,17 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                             [`Time < ${spo2.threshold}%`, `${spo2.t90_minutes} min (${spo2.t90_percent ?? '—'}%)`],
                             ['Desaturations ≥3% / ≥4%', `${spo2.desaturations_3} / ${spo2.desaturations_4}`],
                             ['ODI 3% / 4%', `${spo2.odi3 ?? '—'} / ${spo2.odi4 ?? '—'} /h`],
+                            ...(burden ? [['Hypoxic burden', `${burden.value ?? '—'} ${burden.unit}`]] : []),
                         ]}
-                        foot={[['Smoothing / min dip', `${spo2.smoothing_s} s / ${spo2.min_desaturation_s} s`]]}
+                        foot={[
+                            ['Smoothing / min dip', `${spo2.smoothing_s} s / ${spo2.min_desaturation_s} s`],
+                            ...(burden
+                                ? ([['Hypoxic burden', `${burden.method}, ${burden.events} events`]] as [
+                                      string,
+                                      string,
+                                  ][])
+                                : []),
+                        ]}
                     />
                 )}
                 {pulse && (
@@ -326,6 +364,31 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                             ['Tachycardia >90 for >30 s', episodes(pulse.tachycardia, 'highest')],
                             ['Bradycardia <40 for >30 s', episodes(pulse.bradycardia, 'lowest')],
                             ['Source', pulse.source],
+                        ]}
+                    />
+                )}
+                {ecg && (
+                    <Table
+                        title={`ECG · ${analysis.channels.ecg ?? 'ECG'}`}
+                        rule="VI.B.3"
+                        head={['Measure', 'Value']}
+                        rows={[
+                            ['Mean heart rate in sleep', ecg.mean != null ? `${ecg.mean} bpm` : '—'],
+                            ...(['WAKE', 'N1', 'N2', 'N3', 'REM'] as const)
+                                .filter((s) => ecg[s] != null)
+                                .map((s) => [`Mean in ${s}`, `${ecg[s]} bpm`]),
+                            ['Longest gap between beats in sleep', `${ecg.longest_pause_s} s`],
+                        ]}
+                        foot={[
+                            [
+                                'Pauses >3 s (asystole)',
+                                ecg.pauses == null
+                                    ? 'not applied at this age'
+                                    : ecg.pauses
+                                      ? `${ecg.pauses}, check on the trace`
+                                      : 'none',
+                            ],
+                            ['Rhythm', 'not classified; read the trace'],
                         ]}
                     />
                 )}
@@ -411,6 +474,24 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                         })()}
                     />
                 )}
+                {analysis.aperiodic && Object.keys(analysis.aperiodic.stages).length > 0 && (
+                    <Table
+                        title={`1/f background · ${analysis.aperiodic.channel}`}
+                        head={['Stage', 'Exponent', 'Fit R²']}
+                        rows={Object.entries(analysis.aperiodic.stages).map(([s, a]) => [
+                            s,
+                            a?.exponent?.toFixed(2),
+                            a?.r2?.toFixed(3),
+                        ])}
+                        foot={[
+                            [
+                                'Method',
+                                `IRASA, ${analysis.aperiodic.band_hz.join('–')} Hz (${analysis.aperiodic.method})`,
+                            ],
+                            ['Reading', 'higher = steeper spectrum, as in deeper sleep'],
+                        ]}
+                    />
+                )}
                 {micro?.rems && (
                     <Table
                         title="Rapid eye movements"
@@ -432,6 +513,7 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                 )}
             </div>
             <p className="text-xs text-slate-600">
+                {analysis.scoring?.imported && `Stages imported (${analysis.scoring.imported.format}). `}
                 Automatic scoring: {analysis.engine}, staging on {analysis.channels.eeg}
                 {analysis.channels.eog ? ` / ${analysis.channels.eog}` : ''}
                 {analysis.channels.emg ? ` / ${analysis.channels.emg}` : ''}. Rules from {analysis.manual}:{' '}
@@ -569,6 +651,7 @@ function episodes(rule: { episodes: number; extreme: number | null } | undefined
 const num = (v: number | null | undefined) => (v == null ? '—' : String(Math.round(v * 10) / 10));
 const min = (v: number | null | undefined) => (v == null ? '—' : `${num(v)} min`);
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${num(v)}%`);
+const share = (v: number | null) => (v == null ? '—' : `${Math.round(v * 100)}%`);
 const perHour = (v: number | null | undefined) => (v == null ? '—' : `${v} /h`);
 
 function clock(seconds: number) {

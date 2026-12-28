@@ -39,7 +39,7 @@ func AnalyzeStudy(ctx context.Context, study *models.Study, restage bool) error 
 		args = append(args, "--edits", "-")
 	}
 
-	result, err := runAnalysis(ctx, StoragePath(ctx, study.RawPath), edits, args...)
+	result, err := runPython(ctx, time.Hour, "analyze.py", edits, append([]string{StoragePath(ctx, study.RawPath)}, args...)...)
 	if err != nil {
 		msg := err.Error()
 		if updateErr := setAnalysisStatus(ctx, study, "failed", &msg); updateErr != nil {
@@ -89,7 +89,7 @@ func editInput(ctx context.Context, study *models.Study, restage bool) (string, 
 	}
 
 	set := models.FoldEdits(edits)
-	input := map[string]any{"epochs": set.Epochs, "added": set.Added, "deleted": set.Deleted}
+	input := map[string]any{"imported": set.Imported, "epochs": set.Epochs, "added": set.Added, "deleted": set.Deleted}
 	var auto map[string]json.RawMessage
 	if !restage {
 		auto = study.AutoScore()
@@ -103,7 +103,8 @@ func editInput(ctx context.Context, study *models.Study, restage bool) (string, 
 	return string(out), err
 }
 
-func runAnalysis(ctx context.Context, path, stdin string, args ...string) (json.RawMessage, error) {
+// runPython runs a script of the analysis folder and returns the JSON it prints.
+func runPython(ctx context.Context, timeout time.Duration, script, stdin string, args ...string) (json.RawMessage, error) {
 	base := config.From(ctx).App.BasePath
 	python := os.Getenv("ANALYSIS_PYTHON")
 	if python == "" {
@@ -113,8 +114,9 @@ func runAnalysis(ctx context.Context, path, stdin string, args ...string) (json.
 		}
 	}
 
-	argv := append([]string{filepath.Join(base, "analysis", "analyze.py"), path}, args...)
-	res, err := process.Timeout(time.Hour).Input(stdin).Run(ctx, python, argv...)
+	// UTF-8 mode: a Windows console code page would mangle units such as µV and %·min/h.
+	argv := append([]string{"-X", "utf8", filepath.Join(base, "analysis", script)}, args...)
+	res, err := process.Timeout(timeout).Input(stdin).Run(ctx, python, argv...)
 	if err != nil {
 		return nil, fmt.Errorf("analysis: %w", err)
 	}

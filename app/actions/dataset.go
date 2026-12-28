@@ -103,6 +103,8 @@ func buildColumns() []Column {
 		path("ahi_4", "respiratory.ahi_4", "AHI 4%", "/h", breathing),
 		path("odi3", "spo2.odi3", "ODI 3%", "/h", breathing),
 		path("spo2_min", "spo2.min", "SpO₂ nadir", "%", breathing),
+		path("t90_pct", "spo2.t90_percent", "Sleep below 90% SpO₂", "% TST", breathing),
+		path("hypoxic_burden", "respiratory.hypoxic_burden.value", "Hypoxic burden", "%·min/h", breathing),
 		path("plmi", "plm.plmi", "PLM index", "/h", breathing),
 	}
 	for _, stage := range []string{"N2", "N3"} {
@@ -114,6 +116,7 @@ func buildColumns() []Column {
 			path("spindle_density_"+stage, sp+"density", "Spindle density", "/min", spindles),
 			path("spindle_duration_s_"+stage, sp+"duration_s", "Spindle duration", "s", spindles),
 			path("spindle_frequency_hz_"+stage, sp+"frequency_hz", "Spindle frequency", "Hz", spindles),
+			path("aperiodic_exponent_"+stage, "aperiodic.stages."+stage+".exponent", "1/f exponent", "", waves),
 			path("sw_density_"+stage, sw+"density", "Slow-wave density", "/min", waves),
 			path("sw_slope_uv_s_"+stage, sw+"slope_uv_s", "Slow-wave slope", "µV/s", waves),
 			path("sw_frequency_hz_"+stage, sw+"frequency_hz", "Slow-wave frequency", "Hz", waves),
@@ -160,6 +163,8 @@ func buildColumns() []Column {
 
 	return append(cols,
 		path("staging", "rules.staging", "", "", ""),
+		path("staging_kappa", "agreement.kappa", "", "", ""),
+		path("signal_loss_min", "signal_loss.minutes", "", "", ""),
 		Column{Name: "edited_epochs", value: func(s *Subject) any {
 			if edited, ok := lookup(s.analysis, "scoring.edited_epochs").([]any); ok {
 				return len(edited)
