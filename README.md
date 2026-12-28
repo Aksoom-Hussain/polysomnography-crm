@@ -26,6 +26,8 @@ the thesis covariates, and exports one de-identified row per subject.
 | clinician | see identity, score, enter records, record consent |
 | researcher | read consented, de-identified studies and the thesis export |
 
+The illustrated **[user manual](app/README.md)** explains every screen, step by step.
+
 ## Quick start
 
 ```sh
@@ -51,6 +53,7 @@ Seeded logins (password `password`): `admin@example.com`, `clinician@example.com
 | Path | Contents |
 | --- | --- |
 | `app/` | The application (Go backend, React frontend, Python analysis) |
+| `app/README.md` | User manual for administrators, clinicians and researchers |
 | `app/docs/app/` | How the application works: architecture, data model, routes, analysis, workflows |
 | `app/docs/aasm/` | AASM Scoring Manual v3 knowledge base and `aasm-v3.json` rule parameters |
 | `app/docs/thesis/` | Thesis protocol, endpoints, questionnaire scoring and licences |
