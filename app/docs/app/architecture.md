@@ -8,7 +8,7 @@ frontend and a Python analysis script called as a subprocess.
 - Backend: Go, `go.laravel.com` v0.3.0. Entry `main.go`, wiring in `bootstrap/app.go`.
 - Database: PostgreSQL (`polysomnography`). Migrations in `database/migrations/`, registered in `migrations.go`.
 - Frontend: Inertia v3, React, TypeScript, Tailwind, built by Vite. Pages in `resources/js/pages/`, shared panels in `resources/js/components/`, types in `resources/js/types.ts`.
-- Analysis: `analysis/analyze.py` in its own venv `analysis/.venv` (YASA 0.8.1, MNE, SciPy). Tests: `analysis/test_analyze.py`.
+- Analysis: `analysis/analyze.py` in its own venv `analysis/.venv` (YASA 0.8.1, MNE, SciPy). Tests: `analysis/test_analyze.py`. `analysis/group_tests.py` runs the comparison statistics.
 - AI summaries: Ollama on `127.0.0.1:11434` (`OLLAMA_URL`, `OLLAMA_MODEL`), called by the `WriteSummary` job through `support/ollama`. Optional; `start.cmd` starts it with cloud models off.
 - Run everything locally with `laravel dev` (Go server, queue worker, Vite). App on http://localhost:8000.
 

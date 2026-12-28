@@ -1,7 +1,8 @@
-import { Link, router } from '@inertiajs/react';
+import { Deferred, Link, router } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 
 import GroupPlot, { type ComparedPatient, type Group, type Stats } from '../../components/GroupPlot';
+import { Correlations, pValue, TestSentence, type Tests } from '../../components/GroupTests';
 import Icon from '../../components/Icon';
 import SummaryPanel from '../../components/SummaryPanel';
 import { PageHeader } from '../../components/ui';
@@ -20,9 +21,11 @@ type Props = {
     };
     summary: AISummary | null;
     canSummarize: boolean;
+    /** Loaded after the page. */
+    tests?: Tests;
 };
 
-export default function Index({ groupBy, groupings, metrics, comparison, summary, canSummarize }: Props) {
+export default function Index({ groupBy, groupings, metrics, comparison, summary, canSummarize, tests }: Props) {
     const { groups, stats, patients, left_out: leftOut } = comparison;
     const categories = metricsByCategory(metrics);
     const [selected, setSelected] = useState('ahi');
@@ -119,11 +122,20 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                     <section className="card mb-8 p-4">
                         <h2 className="mb-3 text-lg font-semibold">{metricTitle(metric)}</h2>
                         <GroupPlot metric={metric} groups={groups} stats={stats[metric.name]} patients={patients} />
+                        <Deferred
+                            data="tests"
+                            fallback={<p className="mt-3 text-sm text-slate-600">Running the statistical tests…</p>}
+                        >
+                            {tests && <TestSentence test={tests.measures[metric.name]} tests={tests} groups={groups} />}
+                        </Deferred>
                     </section>
 
                     <h2 className="mb-1 text-lg font-semibold">All measures by group</h2>
                     <p className="mb-2 text-sm text-slate-500">
-                        Mean ± SD, then median (Q1 to Q3). Select a measure to plot it.
+                        Mean ± SD, then median (Q1 to Q3). Select a measure to plot it. p compares the groups of at
+                        least 3 patients, leaving out Not recorded: a t-test or ANOVA when all are normally distributed,
+                        else a rank test. The adjusted p allows for testing many measures at once (Benjamini-Hochberg).
+                        Treat measures the protocol did not name as exploratory.
                     </p>
                     <div className="card mb-8 max-h-[36rem] overflow-auto">
                         <table className="data-table">
@@ -138,6 +150,9 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                                             </span>
                                         </th>
                                     ))}
+                                    <th className="num">
+                                        p<span className="block text-xs font-normal">adjusted p</span>
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -145,7 +160,7 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                                     <Fragment key={c.category}>
                                         <tr className="border-t border-slate-200 bg-slate-50">
                                             <th
-                                                colSpan={groups.length + 1}
+                                                colSpan={groups.length + 2}
                                                 className="px-4 py-1.5 text-left font-semibold"
                                             >
                                                 {c.category}
@@ -173,6 +188,9 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                                                         <StatsCell stats={s} of={groups[i].n} />
                                                     </td>
                                                 ))}
+                                                <td className="px-4 py-1.5 text-right whitespace-nowrap tabular-nums">
+                                                    <PCell test={tests?.measures[m.name]} />
+                                                </td>
                                             </tr>
                                         ))}
                                     </Fragment>
@@ -180,6 +198,8 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                             </tbody>
                         </table>
                     </div>
+
+                    {tests && <Correlations tests={tests} metrics={metrics} />}
 
                     <h2 className="mb-1 text-lg font-semibold">
                         Patients side by side: {category.category.toLowerCase()}
@@ -220,6 +240,16 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                 </>
             )}
         </AppLayout>
+    );
+}
+
+function PCell({ test }: { test?: { p: number; p_adjusted: number } }) {
+    if (!test) return <span className="text-slate-500">—</span>;
+    return (
+        <>
+            {pValue(test.p)}
+            <span className="block text-xs text-slate-600">{pValue(test.p_adjusted)}</span>
+        </>
     );
 }
 

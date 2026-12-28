@@ -26,10 +26,15 @@ under Settings and release
 
 ## 3. Review and manual scoring
 
-The study page's Signals and scoring tab shows the signal viewer (30 s epochs, per-channel auto-scaled
-min/max), hypnogram and events. Clinicians change epoch stages and add or delete
+The study page's Signals and scoring tab shows the signal viewer (30 s epochs, AASM display
+filters, one shared EEG/EOG height, 1 s grid), hypnogram and events. Clinicians change epoch stages and add or delete
 events; each change is a `scoring_edits` row and re-runs analysis without
 re-staging. Scoring history lists who changed what.
+
+A night staged by hand in other software is imported on the same tab: a DOMINO
+sleep profile (text, placed by clock time), EDF+ stage annotations, or a list or
+CSV with one stage per 30 s epoch for the whole recording. Everything is computed
+on the imported stages, and the results show how well the automatic staging agrees.
 
 ## 4. Report
 
@@ -73,8 +78,12 @@ nights are left out because they are not independent, and titration and split
 nights because they measure treatment. Patients are grouped by MSLT sleepiness,
 AHI severity, sex or BMI (30, the thesis limit); a missing value goes to "Not
 recorded". For every measure the page gives n, mean and SD, median and quartiles
-per group, a dot plot, and the patients side by side. It runs no significance
-tests: use the CSV and the statistics plan in `../thesis/README.md`. Admin and
+per group, a dot plot, and the patients side by side. The protocol's
+tests load after the page: Shapiro-Wilk, then Welch's t-test or Mann-Whitney U
+(Welch's ANOVA or Kruskal-Wallis for more than two groups), for groups of at least
+3 patients, and Pearson or Spearman correlation of every measure with the mean
+sleep latency and ESS. "Not recorded" and measures that define the groups are not
+tested. Each p comes with a Benjamini-Hochberg adjusted p. Admin and
 clinician also see who is left out and why. Slow wave-spindle phase is an angle,
 so it is in the CSV only.
 

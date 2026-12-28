@@ -1,6 +1,7 @@
 package comparisons
 
 import (
+	"context"
 	"slices"
 
 	"go.laravel.com/inertia"
@@ -32,16 +33,19 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := actions.Audit(r, "comparison.view", nil); err != nil {
-		return web.Fail(err)
-	}
 
 	return inertia.Render("Comparison/Index", inertia.Props{
-		"groupBy":      grouping.Key,
-		"groupings":    actions.Groupings,
-		"metrics":      actions.Metrics,
-		"comparison":   comparison,
+		"groupBy":   grouping.Key,
+		"groupings": actions.Groupings,
+		"metrics":   actions.Metrics,
+		// Runs only when patients' values are sent, so the page's second request for the tests is not logged again.
+		"comparison": func(context.Context) (*actions.Comparison, error) {
+			return comparison, actions.Audit(r, "comparison.view", nil)
+		},
 		"summary":      summary,
 		"canSummarize": facts != nil,
+		"tests": inertia.Defer(func(ctx context.Context) (actions.GroupTests, error) {
+			return actions.RunGroupTests(ctx, comparison, grouping)
+		}),
 	})
 }
