@@ -52,10 +52,12 @@ birthdates never match. A profile left without recordings by a move is deleted.
 
 ## scoring_edits
 
-`study_id, user_id, kind (epoch | add | delete | reset | import), epoch, stage, event JSONB, staging JSONB, created_at`.
+`study_id, user_id, kind (epoch | add | delete | reset | import | import_events), epoch, stage, event JSONB, staging JSONB, events JSONB, created_at`.
 Append-only log of manual scoring. On each analysis run the edits are replayed
 over the automatic result; `reset` clears earlier edits. `import` carries a whole manual hypnogram in `staging`
 (`{format, stages}`, one stage per 30 s epoch) and replaces earlier epoch stages, not events.
+`import_events` carries one group's complete event list in `events` (`{group, events}`, group respiratory, desaturation,
+arousal or plm) and replaces the automatic events of that group and earlier edits to them.
 
 ## questionnaires
 

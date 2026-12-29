@@ -98,6 +98,7 @@ right one, or to a new profile.
 | --- | --- | --- |
 | EDF, EDF+ recording | **Patients** | Up to 8 GB in one go. The same recording of a patient is refused a second time. |
 | DOMINO sleep profile (`.txt`) | **Signals and scoring** | Placed by clock time; German stage names are understood. Not yet tried on a real DOMINO export, so check the first one against DOMINO. |
+| DOMINO flow, SpO₂, PLM or arousal events (`.txt`) | **Signals and scoring** | In DOMINO: **File → Export Analyses Data**, ASCII. Each list replaces the automatic events of its kind. Check which scoring profile DOMINO used: its default counts hypopneas by a 4% desaturation only, so compare it with **AHI (4%)**. Also not yet tried on a real export. |
 | EDF+ with "Sleep stage" annotations | **Signals and scoring** | |
 | Stage list or CSV | **Signals and scoring** | One stage per 30 s epoch, covering the whole recording. Use W, N1, N2, N3, R. |
 | Scanned form (PDF, JPEG, PNG, WebP) | Report | Up to 10 MB each |
@@ -132,14 +133,16 @@ The stage keys work in the 30 s window and move on to the next epoch. Nothing is
 recalculate**. Every change is kept in **Scoring history** with its author, and **Reset to automatic score** undoes them
 all.
 
-**Staging done in other software.** Open **Import manual staging from other software** at the bottom of the tab. The import
-replaces every stage of the night and keeps the scored events. All results are then calculated on your stages, and a new
-table shows how well the automatic staging agrees with them:
+**Scoring done in other software.** Open **Import manual scoring from other software** at the bottom of the tab and
+choose up to five files of the night together. A sleep profile replaces every stage on this night; a DOMINO list of flow,
+SpO₂, PLM or arousal events replaces all events of that kind, including your earlier changes to them. Only the
+stages and events are kept, not the files. All results are then calculated on your scoring, and the tables **Automatic
+against manual staging** and **Automatic against imported events** show how well the automatic scoring agrees with it:
 
 - **Agreement**: the share of epochs with the same stage.
 - **Cohen's κ**: agreement beyond chance. 1 is perfect and 0 is no better than chance.
-- **Found** and **Confirmed**, per stage: how many of your epochs the automatic staging found, and how many of its epochs
-  you agree with.
+- **Found** and **Confirmed**, per stage or kind of event: how many of yours the automatic scoring found, and how many of
+  its own you agree with. Events match when they overlap in time.
 
 ## 6. What the results mean
 

@@ -188,7 +188,7 @@ export type ScoredEvent = {
     rules?: string[];
     cause?: 'respiratory' | 'plm' | 'spontaneous';
     drop?: number | null;
-    source?: 'manual';
+    source?: 'manual' | 'imported';
     pending?: boolean;
 };
 
@@ -218,6 +218,21 @@ export type Analysis = {
         kappa: Maybe;
         stages: Record<Exclude<Stage, 'UNS'>, { manual: number; auto: number; sensitivity: Maybe; precision: Maybe }>;
     } | null;
+    /** Automatic against imported events, by group; indices per hour of sleep. */
+    event_agreement?: Partial<
+        Record<
+            'respiratory' | 'desaturation' | 'arousal' | 'plm',
+            {
+                manual: number;
+                auto: Maybe;
+                found: Maybe;
+                manual_index: Maybe;
+                auto_index: Maybe;
+                sensitivity: Maybe;
+                precision: Maybe;
+            }
+        >
+    >;
     signal_loss?: { channel: string; minutes: number; episodes: number } | null;
     aperiodic?: {
         channel: string;

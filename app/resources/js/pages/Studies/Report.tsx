@@ -97,16 +97,18 @@ export default function Report({
                             Scoring:{' '}
                             {scoring.edits === 0
                                 ? 'automatic (not reviewed by a scorer)'
-                                : `${analysis.scoring?.imported ? `manual staging imported (${analysis.scoring.imported.format}), events automatic` : 'automatic'}, reviewed with ${scoring.edits} manual edit${scoring.edits === 1 ? '' : 's'} by ${scoring.editors.join(', ')}${scoring.last_edit ? `, last ${new Date(scoring.last_edit).toLocaleString()}` : ''}`}{' '}
+                                : `${analysis.scoring?.imported ? `manual staging imported (${analysis.scoring.imported.format})` : 'automatic staging'}, ${analysis.rules.imported_events ? `imported ${analysis.rules.imported_events} events` : 'events automatic'}, reviewed with ${scoring.edits} manual edit${scoring.edits === 1 ? '' : 's'} by ${scoring.editors.join(', ')}${scoring.last_edit ? `, last ${new Date(scoring.last_edit).toLocaleString()}` : ''}`}{' '}
                             (AASM III.D.1)
                         </p>
                         <p className="text-sm text-slate-600">
                             {STUDY_TYPES[analysis.study.type] ?? analysis.study.type}
                             {analysis.patient.age != null ? ` · age ${Math.floor(analysis.patient.age)}` : ''}
                             {analysis.study.supplemental_o2 ? ' · supplemental O₂' : ''}
-                            {analysis.respiratory
-                                ? ` · hypopneas scored by ${analysis.rules.hypopnea} (AHI) and ${analysis.rules.hypopnea_4} (AHI 4%)`
-                                : ''}
+                            {analysis.event_agreement?.respiratory
+                                ? ' · hypopneas as scored in the imported file'
+                                : analysis.respiratory
+                                  ? ` · hypopneas scored by ${analysis.rules.hypopnea} (AHI) and ${analysis.rules.hypopnea_4} (AHI 4%)`
+                                  : ''}
                         </p>
                     </div>
                     {identity && (

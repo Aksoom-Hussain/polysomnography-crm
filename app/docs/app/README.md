@@ -11,5 +11,6 @@ Domain rules live next door: `../aasm/` (AASM Scoring Manual v3) and
 | [data-model.md](data-model.md) | Tables, columns, JSON shapes, encryption |
 | [routes-and-access.md](routes-and-access.md) | Every route, its handler, and who may call it |
 | [analysis-pipeline.md](analysis-pipeline.md) | `analyze.py`: staging, events, microstructure, output JSON |
+| [domino.md](domino.md) | DOMINO text exports, what is imported, how its scoring rules differ |
 | [workflows.md](workflows.md) | Clinical and research workflows end to end |
 | [glossary.md](glossary.md) | Terms used across code and UI |

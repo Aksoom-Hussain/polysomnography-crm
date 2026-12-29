@@ -16,6 +16,12 @@ const EVENT_TRACKS: { label: string; types: ScoredEvent['type'][]; color: string
     { label: 'HR', types: ['tachycardia', 'bradycardia'], color: 'var(--event-pink)' },
     { label: 'Pause', types: ['asystole'], color: 'var(--event-red)' },
 ];
+const GROUPS = [
+    ['respiratory', 'Apnea and hypopnea'],
+    ['desaturation', 'Desaturation'],
+    ['arousal', 'Arousal'],
+    ['plm', 'PLM'],
+] as const;
 const SEVERITY: Record<string, string> = {
     normal: 'bg-emerald-100 text-emerald-800',
     mild: 'bg-yellow-100 text-yellow-900',
@@ -194,7 +200,18 @@ export function Warnings({ analysis }: { analysis: Analysis }) {
 }
 
 export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
-    const { stats, respiratory: resp, spo2, pulse, ecg, plm, arousals, microstructure: micro, agreement } = analysis;
+    const {
+        stats,
+        respiratory: resp,
+        spo2,
+        pulse,
+        ecg,
+        plm,
+        arousals,
+        microstructure: micro,
+        agreement,
+        event_agreement: events,
+    } = analysis;
     const burden = resp?.hypoxic_burden;
 
     return (
@@ -208,7 +225,7 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                 <Metric label="Arousal index" value={perHour(arousals.index)} />
                 {resp ? (
                     <Metric
-                        label="AHI (3% or arousal)"
+                        label={events?.respiratory ? 'AHI (imported scoring)' : 'AHI (3% or arousal)'}
                         value={perHour(resp.ahi)}
                         badge={
                             resp.severity && (
@@ -269,6 +286,30 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                         ]}
                     />
                 )}
+                {events && (
+                    <Table
+                        title="Automatic against imported events"
+                        head={['Events', 'Manual /h', 'Auto /h', 'Found', 'Confirmed']}
+                        rows={GROUPS.flatMap(([key, label]) => {
+                            const g = events[key];
+                            return g
+                                ? [
+                                      [
+                                          label,
+                                          perHour(g.manual_index),
+                                          perHour(g.auto_index),
+                                          share(g.sensitivity),
+                                          share(g.precision),
+                                      ],
+                                  ]
+                                : [];
+                        })}
+                        foot={[
+                            ['Found', 'manual events the automatic scoring also has'],
+                            ['Confirmed', 'automatic events the scorer agreed with'],
+                        ]}
+                    />
+                )}
                 {resp ? (
                     <Table
                         title="Respiratory"
@@ -282,11 +323,18 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                                 ? [['Apnea, type unknown', resp.unclassified_apneas, ''] as const]
                                 : []),
                             ['All apneas', '', perHour(resp.ai)],
-                            ['Hypopnea (1A: 3% or arousal)', resp.hypopneas, perHour(resp.hi)],
+                            [
+                                events?.respiratory ? 'Hypopnea (as imported)' : 'Hypopnea (1A: 3% or arousal)',
+                                resp.hypopneas,
+                                perHour(resp.hi),
+                            ],
                             ['Hypopnea (1B: 4%)', resp.hypopneas_4, ''],
                         ]}
                         foot={[
-                            ['AHI 1A / 1B', `${resp.ahi ?? '—'} / ${resp.ahi_4 ?? '—'} /h`],
+                            [
+                                events?.respiratory ? 'AHI as imported / 1B' : 'AHI 1A / 1B',
+                                `${resp.ahi ?? '—'} / ${resp.ahi_4 ?? '—'} /h`,
+                            ],
                             ['AHI REM / NREM', `${resp.ahi_rem ?? '—'} / ${resp.ahi_nrem ?? '—'} /h`],
                             [
                                 'Cheyne-Stokes',

@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -15,6 +16,8 @@ const (
 	EditDelete = "delete"
 	EditReset  = "reset"
 	EditImport = "import"
+
+	EditImportEvents = "import_events"
 )
 
 // Unscored marks an epoch an imported hypnogram does not stage.
@@ -26,6 +29,14 @@ var Stages = []string{"WAKE", "N1", "N2", "N3", "REM"}
 // EditableEvents are the event types a scorer may add or delete.
 var EditableEvents = []string{
 	"obstructive_apnea", "central_apnea", "mixed_apnea", "apnea", "hypopnea", "arousal", "desaturation", "plm",
+}
+
+// EventGroups are the lists other software exports, each with the event types it covers.
+var EventGroups = map[string][]string{
+	"respiratory":  {"obstructive_apnea", "central_apnea", "mixed_apnea", "apnea", "hypopnea"},
+	"desaturation": {"desaturation"},
+	"arousal":      {"arousal"},
+	"plm":          {"plm"},
 }
 
 type ScoringEvent struct {
@@ -53,6 +64,12 @@ func (s ImportedStaging) Scored() int {
 	return n
 }
 
+// ImportedEvents is one group's complete event list scored in other software.
+type ImportedEvents struct {
+	Group  string         `json:"group"`
+	Events []ScoringEvent `json:"events"`
+}
+
 type ScoringEdit struct {
 	ID        int64                     `json:"id"`
 	StudyID   int64                     `json:"study_id"`
@@ -62,29 +79,39 @@ type ScoringEdit struct {
 	Stage     *string                   `json:"stage"`
 	Event     *db.JSON[ScoringEvent]    `json:"event"`
 	Staging   *db.JSON[ImportedStaging] `json:"-"`
+	Events    *db.JSON[ImportedEvents]  `json:"-"`
 	CreatedAt time.Time                 `json:"created_at"`
 }
 
 // EditSet is the net effect of a study's edits, in the shape analyze.py --edits reads.
 type EditSet struct {
-	Imported *ImportedStaging  `json:"imported"`
-	Epochs   map[string]string `json:"epochs"`
-	Added    []ScoringEvent    `json:"added"`
-	Deleted  []ScoringEvent    `json:"deleted"`
+	Imported *ImportedStaging          `json:"imported"`
+	Lists    map[string][]ScoringEvent `json:"lists"`
+	Epochs   map[string]string         `json:"epochs"`
+	Added    []ScoringEvent            `json:"added"`
+	Deleted  []ScoringEvent            `json:"deleted"`
 }
 
 // FoldEdits replays edits in order. Deleting an event the scorer added removes the addition instead of
-// recording a deletion, an imported hypnogram replaces every earlier epoch stage, and a reset discards
-// everything before it.
+// recording a deletion, an imported hypnogram replaces every earlier epoch stage, an imported event list replaces
+// every earlier change to its group, and a reset discards everything before it.
 func FoldEdits(edits []ScoringEdit) EditSet {
-	set := EditSet{Epochs: map[string]string{}, Added: []ScoringEvent{}, Deleted: []ScoringEvent{}}
+	set := emptyEditSet()
 	for _, e := range edits {
 		switch e.Kind {
 		case EditReset:
-			set = EditSet{Epochs: map[string]string{}, Added: []ScoringEvent{}, Deleted: []ScoringEvent{}}
+			set = emptyEditSet()
 		case EditImport:
 			if e.Staging != nil {
 				set.Imported, set.Epochs = &e.Staging.V, map[string]string{}
+			}
+		case EditImportEvents:
+			if e.Events != nil {
+				group := e.Events.V.Group
+				inGroup := func(ev ScoringEvent) bool { return slices.Contains(EventGroups[group], ev.Type) }
+				set.Lists[group] = e.Events.V.Events
+				set.Added = slices.DeleteFunc(set.Added, inGroup)
+				set.Deleted = slices.DeleteFunc(set.Deleted, inGroup)
 			}
 		case EditEpoch:
 			if e.Epoch != nil && e.Stage != nil {
@@ -107,6 +134,12 @@ func FoldEdits(edits []ScoringEdit) EditSet {
 	}
 
 	return set
+}
+
+func emptyEditSet() EditSet {
+	return EditSet{
+		Lists: map[string][]ScoringEvent{}, Epochs: map[string]string{}, Added: []ScoringEvent{}, Deleted: []ScoringEvent{},
+	}
 }
 
 func indexOf(events []ScoringEvent, target ScoringEvent) int {

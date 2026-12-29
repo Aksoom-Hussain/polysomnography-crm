@@ -282,6 +282,38 @@ def test_imported_staging_replaces_automatic_and_is_compared_with_it():
     assert az.agreement(["UNS"], ["N2"]) is None
 
 
+def test_imported_events_replace_the_automatic_ones_and_are_compared():
+    stage = np.full(3600, N2)
+    stage[:600] = W
+    spo2 = np.full(3600, 96.0)
+    spo2[1010:1020], spo2[2010:2020] = 91.0, 93.0
+    listed = [{"type": "hypopnea", "start": 2000.4, "duration": 12.2}, {"type": "hypopnea", "start": 1000, "duration": 15},
+              {"type": "obstructive_apnea", "start": 100, "duration": 20}, {"type": "central_apnea", "start": 3000, "duration": 20}]
+    events, in_wake = az.place_imported(listed, stage)
+    assert in_wake == 1 and [e["start"] for e in events] == [1000, 2000, 3000]
+
+    az.qualify_hypopneas(events, spo2, [{"start": 2014}])
+    assert events[0]["rules"] == ["1A", "1B"] and events[0]["desat"] == 5.0 and not events[0]["arousal"]
+    assert events[1]["rules"] == ["1A"] and events[1]["arousal"]  # 3% only, still the scorer's hypopnea
+    assert "rules" not in events[2]
+    stats = {"TST": 60.0, "TRT": 60.0, "REM": 0.0, "N1": 0.0, "N2": 60.0, "N3": 0.0}
+    s = az.respiratory_summary(events, stats, "adult", in_wake)
+    assert s["ahi"] == 3.0 and s["ahi_4"] == 2.0 and s["events_in_wake"] == 1
+
+    auto = [{"start": 1005, "duration": 10}, {"start": 1012, "duration": 10}, {"start": 1500, "duration": 10}]
+    a = az.event_agreement(events, auto, 1.0)
+    assert (a["manual"], a["auto"], a["found"]) == (3, 3, 1)  # one manual event can't confirm two automatic ones
+    assert az.event_agreement([], [], 1.0)["sensitivity"] is None
+    assert az.event_agreement(events, None, 1.0)["sensitivity"] is None  # nothing to compare is not 0% found
+
+    dips = [{"type": "desaturation", "start": 1008, "duration": 12, "source": "imported"}]
+    az.measure_desaturations(dips, spo2)
+    assert dips[0]["drop"] == 5.0 and dips[0]["nadir"] == 91.0
+
+    woken = np.array([N2] * 30 + [W] * 30)
+    assert len(az.place_imported([{"type": "arousal", "start": 30, "duration": 5}], woken)[0]) == 1
+
+
 def test_hypoxic_burden_is_the_area_of_event_linked_falls():
     n = 3600
     stage, spo2 = np.full(n, N2), np.full(n, 96.0)

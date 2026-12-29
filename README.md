@@ -12,7 +12,7 @@ the thesis covariates, and exports one de-identified row per subject.
 - **Patient profiles**: every recording is filed under the patient its EDF header names; a daytime recording after an overnight study is linked as its MSLT.
 - **Automatic scoring**: sleep staging (YASA), respiratory events (AHI, AHI 4%), oximetry (ODI, nadir, hypoxic burden), arousals, cardiac events and ECG pauses, periodic limb movements.
 - **Sleep microstructure**: N2/N3 spindles (slow and fast) and slow waves, slow-wave–spindle coupling, absolute and relative power, slow-wave decline across the night, with arousal time left out.
-- **Review**: signal viewer with AASM display filters, hypnogram, epoch and event editing with full history; import of manual staging (DOMINO sleep profile, EDF+, CSV) with its agreement (Cohen's kappa) against the automatic staging.
+- **Review**: signal viewer with AASM display filters, hypnogram, epoch and event editing with full history; import of manual staging (DOMINO sleep profile, EDF+, CSV) with its agreement (Cohen's kappa) against the automatic staging, and of DOMINO's scored events.
 - **Report**: printable PSG report with body measurements, STOP-Bang/ESS/FSS scores, blood results, scanned forms and MSLT naps.
 - **Comparison**: all consented patients side by side, grouped by sleepiness, OSA severity, sex or BMI, one baseline night each, with the protocol's statistical tests and correlations.
 - **AI summaries** (optional): a language model on the same computer (Ollama; set `OLLAMA_MODEL` in `app/.env` to an installed model) words the results of a patient or a comparison; each sentence is checked against the data.

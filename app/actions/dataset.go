@@ -163,6 +163,7 @@ func buildColumns() []Column {
 
 	return append(cols,
 		path("staging", "rules.staging", "", "", ""),
+		path("imported_events", "rules.imported_events", "", "", ""),
 		path("staging_kappa", "agreement.kappa", "", "", ""),
 		path("signal_loss_min", "signal_loss.minutes", "", "", ""),
 		Column{Name: "edited_epochs", value: func(s *Subject) any {

@@ -24,7 +24,7 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | GET | /studies/{study}/export | studyexports.Show | viewers; de-identified EDF only |
 | POST | /studies/{study}/analysis | studyanalyses.Store | admin, clinician; queues `AnalyzeStudy` |
 | POST | /studies/{study}/scoring-edits | scoringedits.Store | admin, clinician |
-| POST | /studies/{study}/staging | studystagings.Store | admin, clinician; needs an analysis. Reads a manual hypnogram (`support/hypnogram`), keeps the stages and not the file |
+| POST | /studies/{study}/staging | studystagings.Store | admin, clinician; needs an analysis. Reads up to 5 files: a manual hypnogram and DOMINO event lists (`support/hypnogram`). Keeps the stages and events, not the files |
 | GET | /studies/{study}/report | studyreports.Show | viewers; identity, attachments, STOP-Bang prefill and links only for admin/clinician |
 | PUT | /studies/{study}/biomarkers | studybiomarkers.Update | admin, clinician |
 | PUT | /studies/{study}/measurements | studymeasurements.Update | admin, clinician |

@@ -12,7 +12,7 @@ microstructure, and prints one JSON document stored in `studies.analysis`.
 - EDF path: the identified raw copy.
 - Lights out/on in seconds from recording start; scoring is limited to that window.
 - Age picks adult or pediatric rules; study type adds warnings.
-- `--edits -`: an imported manual hypnogram, manual epoch stages, event adds/deletes and, without re-staging, the stored automatic hypnogram, as JSON on stdin.
+- `--edits -`: an imported manual hypnogram, imported event lists by group (`lists`), manual epoch stages, event adds/deletes and, without re-staging, the stored automatic hypnogram, as JSON on stdin.
 
 ## Channel choice
 
@@ -27,6 +27,7 @@ instead of failing the run.
 
 1. Staging: YASA on one central EEG plus EOG and EMG, 30 s epochs. Flagged as automatic; clinicians correct epochs in the viewer.
 2. An imported hypnogram replaces the automatic one (epochs it does not stage become `UNS`), then manual epoch edits apply. With an import, `agreement` compares automatic with manual stages between lights out and on: percent, Cohen's kappa, sensitivity and precision per stage.
+   An imported event list replaces the automatic events of its group (respiratory, desaturation, arousal, plm); events wholly in wake are not counted. Imported hypopneas all count in the AHI, and in AHI 4% when the SpO2 fall measured here is at least 4%. `event_agreement` gives per group the index of both scorings and the share of overlapping events. Manual event edits apply on top.
 3. Sleep statistics in the lights window: TST, sleep efficiency, sleep latency, REM latency from sleep onset, WASO, stage minutes and percent.
 4. Arousals: EEG fast-frequency shift (occipital/central) with chin EMG in REM.
 5. Microstructure (YASA `spindles_detect`, `sw_detect`) on N2 and N3 with arousal samples blanked:
@@ -46,7 +47,7 @@ instead of failing the run.
 
 `engine`, `manual`, `epoch_seconds`, `patient`, `study`, `lights`, `channels`,
 `hypnogram`, `auto_hypnogram`, `confidence`, `scoring` (edited epochs, added and
-deleted events, `imported`), `agreement`, `signal_loss`, `stats`, `rules`, `staging`, `warnings`,
+deleted events, `imported`), `agreement`, `event_agreement`, `signal_loss`, `stats`, `rules`, `staging`, `warnings`,
 `microstructure` (`spindles`, `slow_waves`, `coupling`, `excluded_nrem_minutes`),
 `bandpower`, `spectral` (`absolute_uv2`, `swa_dissipation`), `spo2`,
 `aperiodic`, `respiratory` (with `hypoxic_burden`), `pulse`, `ecg`, `plm`, `arousals`, `events` (list of `{type, start, duration, ...}`).

@@ -89,7 +89,7 @@ func editInput(ctx context.Context, study *models.Study, restage bool) (string, 
 	}
 
 	set := models.FoldEdits(edits)
-	input := map[string]any{"imported": set.Imported, "epochs": set.Epochs, "added": set.Added, "deleted": set.Deleted}
+	input := map[string]any{"imported": set.Imported, "lists": set.Lists, "epochs": set.Epochs, "added": set.Added, "deleted": set.Deleted}
 	var auto map[string]json.RawMessage
 	if !restage {
 		auto = study.AutoScore()

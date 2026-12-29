@@ -144,7 +144,17 @@ def main(argv=None):
     lit = hypno.copy()
     lit[:e0], lit[e1:] = -1, -1
     result["signal_loss"] = section(warn, "Signal loss", signal_loss, raw, eeg, stage, warn)
-    arousals = section(warn, "Arousals", score_arousals, raw, eeg, occipital, emg, stage) or []
+    lists, compared = edits["lists"], {}
+
+    def listed(group, automatic):
+        """The imported list of this group, compared with the automatic events; else the automatic events."""
+        if group not in lists:
+            return automatic, 0
+        events, in_wake = place_imported(lists[group], stage)
+        compared[group] = event_agreement(events, automatic, tst_h)
+        return events, in_wake
+
+    arousals, _ = listed("arousal", section(warn, "Arousals", score_arousals, raw, eeg, occipital, emg, stage) or [])
     arousals = apply_event_edits(arousals, {"arousal"}, edits, stage)
     result["rules"]["arousal"] = AROUSAL["rule"]
 
@@ -160,16 +170,20 @@ def main(argv=None):
         result["channels"]["spo2"] = rec.last
         desats = section(warn, "Desaturations", detect_desaturations, spo2, stage)
         if desats is not None:
+            desats, _ = listed("desaturation", desats)
+            measure_desaturations(desats, spo2)
             desats = apply_event_edits(desats, {"desaturation"}, edits, stage)
             result["spo2"] = oximetry_summary(spo2, stage, tst_h, desats, warn)
             result["events"] += desats
 
     pressure, thermal, effort = rec.pick(PRESSURE), rec.pick(THERMAL), rec.pick(EFFORT)
     respiratory_events = []
-    if pressure or thermal:
-        if thermal is None:
+    if pressure or thermal or "respiratory" in lists:
+        if not (pressure or thermal):
+            warn.append("No airflow channel: the imported respiratory events have no automatic scoring to compare with.")
+        elif thermal is None:
             warn.append("No oronasal thermal channel: apneas scored on nasal pressure (VIII.1.A.2, recommended alternative).")
-        if effort is None:
+        if effort is None and (pressure or thermal):
             warn.append("No effort belt: apneas are not split into obstructive, central and mixed (VIII.1.C.2-4).")
         res = section(
             warn, "Respiratory", detect_respiratory,
@@ -177,9 +191,12 @@ def main(argv=None):
             rec.envelope(thermal, len(stage)) if thermal else None,
             rec.envelope(effort, len(stage)) if effort else None,
             spo2, stage, arousals,
-        )
+        ) if pressure or thermal else ([], 0)
         if res:
             respiratory_events, skipped_wake = res
+            if "respiratory" in lists:
+                respiratory_events, skipped_wake = listed("respiratory", respiratory_events if pressure or thermal else None)
+                qualify_hypopneas(respiratory_events, spo2, arousals)
             respiratory_events = apply_event_edits(respiratory_events, RESPIRATORY_TYPES, edits, stage)
             result["respiratory"] = respiratory_summary(respiratory_events, stats, population, skipped_wake)
             result["respiratory"].update(pressure_channel=pressure, thermal_channel=thermal, effort_channel=effort)
@@ -218,11 +235,24 @@ def main(argv=None):
         res = section(warn, "Leg movements", score_leg_movements, legs, stage, respiratory_events, warn)
         if res:
             plm_events, movement = res
+            plm_events, _ = listed("plm", plm_events)
             plm_events = apply_event_edits(plm_events, {"plm"}, edits, stage)
             result["plm"] = plm_summary(movement, plm_events, arousals, tst_h)
             result["events"] += plm_events
             result["rules"]["plms"] = f"{LM['rule']}, {PLMS['rule']}"
 
+    if compared:
+        result["event_agreement"] = compared
+        result["rules"]["imported_events"] = ", ".join(compared)
+    if unused := [g for g in lists if g not in compared]:
+        warn.append(f"Imported {', '.join(unused)} events were not used: this recording has no usable channel for them.")
+    if "respiratory" in compared:
+        warn.append("Apneas and hypopneas are the imported ones. The AHI follows the rule they were scored by: DOMINO's "
+                    "default Adult profile needs a 4% desaturation and ignores arousals (as VIII.1.D.1B); its Adult AASM "
+                    "profile takes 3% or an arousal (VIII.1.D.1A). Check which one was used before comparing nights.")
+    if "desaturation" in compared:
+        warn.append("Desaturations are the imported ones. DOMINO's default Adult profile lists only falls of 4% or more, "
+                    "which makes the ODI 3% too low.")
     result["arousals"] = summarize_arousals(arousals, respiratory_events, plm_events, tst_h)
     result["events"] += [{"type": "arousal", **a} for a in arousals]
     result["events"].sort(key=lambda e: e["start"])
@@ -246,9 +276,9 @@ EDITABLE_TYPES = RESPIRATORY_TYPES | {"arousal", "desaturation", "plm"}
 
 
 def read_edits(source):
-    """Manual scoring edits (III.A.5): an imported hypnogram, epoch stages, added events, deleted events, and the
-    automatic hypnogram to apply them to (so YASA does not re-stage the night)."""
-    empty = {"auto": None, "imported": None, "epochs": {}, "added": [], "deleted": []}
+    """Manual scoring edits (III.A.5): an imported hypnogram, imported event lists by group, epoch stages,
+    added events, deleted events, and the automatic hypnogram to apply them to (so YASA does not re-stage the night)."""
+    empty = {"auto": None, "imported": None, "lists": {}, "epochs": {}, "added": [], "deleted": []}
     if not source:
         return empty
     data = json.load(sys.stdin if source == "-" else open(source))
@@ -296,6 +326,62 @@ def agreement(manual, auto):
                    for i, name in enumerate(STAGES)},
         "matrix": matrix.tolist(),
     }
+
+
+def place_imported(events, stage):
+    """Imported events that touch sleep, on whole seconds like the automatic ones, and how many lie in wake."""
+    placed = []
+    for e in events:
+        start, duration = int(e["start"]), max(int(round(e["duration"])), 1)
+        # An arousal ends sleep, so the second before it counts too.
+        if in_sleep(stage, max(start - 1, 0) if e["type"] == "arousal" else start, start + duration):
+            placed.append({"type": e["type"], "start": start, "duration": duration,
+                           "stage": event_stage(stage, start, start + duration), "source": "imported"})
+    return sorted(placed, key=lambda e: e["start"]), len(events) - len(placed)
+
+
+def event_agreement(manual, auto, tst_h):
+    """Events both scorings have, of any type in the group: overlapping, each used once, in order of time.
+    auto is None when the recording has no channel to score automatically."""
+    index = lambda events: round(len(events) / tst_h, 1) if tst_h else None
+    if auto is None:
+        return {"manual": len(manual), "auto": None, "found": None, "manual_index": index(manual),
+                "auto_index": None, "sensitivity": None, "precision": None}
+    used, found = set(), 0
+    for m in manual:
+        hit = next((i for i, a in enumerate(auto) if i not in used and overlaps(m, a)), None)
+        if hit is not None:
+            used.add(hit)
+            found += 1
+    return {
+        "manual": len(manual), "auto": len(auto), "found": found,
+        "manual_index": index(manual), "auto_index": index(auto),
+        "sensitivity": found / len(manual) if manual else None,
+        "precision": found / len(auto) if auto else None,
+    }
+
+
+def qualify_hypopneas(events, spo2, arousals):
+    """An imported hypopnea keeps its scorer's judgement (1A); the SpO2 fall measured here decides 1B."""
+    for e in events:
+        if e["type"] != "hypopnea" or e.get("source") != "imported":
+            continue
+        a, b = e["start"], e["start"] + e["duration"]
+        drop = desat_drop(spo2, a, b)
+        e.update(desat=drop, arousal=any(a <= x["start"] <= b + 5 for x in arousals),
+                 rules=["1A", "1B"] if drop is not None and drop >= HYPOPNEA_1B["desat_pct"] else ["1A"])
+
+
+def measure_desaturations(events, spo2):
+    """An event list holds times only, so the depth of an imported desaturation is read from the SpO2 signal."""
+    for e in events:
+        if e.get("source") != "imported":
+            continue
+        a, b = e["start"], e["start"] + e["duration"]
+        dip, before = spo2[a:b], spo2[max(a - 30, 0):b]
+        if not np.isnan(dip).all():
+            nadir = float(np.nanmin(dip))
+            e.update(nadir=round(nadir, 1), drop=round(float(np.nanmax(before)) - nadir, 1))
 
 
 def overlaps(a, b):

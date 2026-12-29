@@ -171,7 +171,9 @@ Gaps to close before the thesis analysis:
 
 1. **Manual hypnogram as input.** Closed: import the DOMINO sleep profile on the study's Signals and scoring tab, or edit
    epochs there. Everything is then computed on the manual stages and `rules.staging` says "manual, imported". Still
-   to do for every thesis night; `staging` in the export shows which are done.
+   to do for every thesis night; `staging` in the export shows which are done. Scored events are imported the same way.
+   **Decide which DOMINO profile scores the thesis nights**: its default Adult profile counts hypopneas by a 4%
+   desaturation only, which is AHI 4% here, not the AHI ([domino.md](../app/domino.md)).
 2. **Channel choice for each metric.** Six EEG channels are exported, so fix in the protocol which one (or the mean
    of which ones) each metric uses. AASM practice: slow waves frontal (F4-M1), spindles central (C4-M1).
 3. **Delta power: absolute or relative**, and which channel. Not specified. Relative is stored today.
@@ -210,7 +212,8 @@ list. Columns, in order: subject code; `patient` (the patient's pseudonym, the s
 `soremp_count`; age in whole years at the study, sex; height, weight, BMI, neck; STOP-Bang, ESS and FSS totals; TST, SE,
 sleep and REM latency, WASO, stage percentages, arousal index, AHI, AHI 4%, ODI 3%, SpO₂ nadir, sleep below 90%, hypoxic burden, PLMI; for N2 then
 N3, spindle density, duration and frequency, 1/f exponent, slow-wave density, slope and frequency, and relative delta power; the
-spindle and slow-wave channels; the blood results with their collection date; the staging rule, its
+spindle and slow-wave channels; the blood results with their collection date; the staging rule, the
+event groups imported from other software (`imported_events`), the staging's
 kappa against the automatic staging, minutes of lost signal, the number of manually edited epochs, the analysis engine and time. A blank cell is a value the study doesn't have; nothing is
 required at entry. No name, patient ID, birthdate or recording date is exported. Each export writes an audit entry
 per study.

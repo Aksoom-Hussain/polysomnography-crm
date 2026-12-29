@@ -18,6 +18,8 @@ type ScoringHistoryRow struct {
 type ImportedSummary struct {
 	Format string `json:"format"`
 	Epochs int    `json:"epochs"`
+	Group  string `json:"group,omitempty"`
+	Events int    `json:"events"`
 }
 
 // ScoringSummary says whether a score is automatic or edited and by whom (AASM III.D.1).
@@ -72,6 +74,9 @@ func ScoringHistory(ctx context.Context, study *models.Study, limit int) ([]Scor
 			row := ScoringHistoryRow{ScoringEdit: e, UserName: name}
 			if e.Staging != nil {
 				row.Imported = &ImportedSummary{Format: e.Staging.V.Format, Epochs: e.Staging.V.Scored()}
+			}
+			if e.Events != nil {
+				row.Imported = &ImportedSummary{Format: "DOMINO", Group: e.Events.V.Group, Events: len(e.Events.V.Events)}
 			}
 			rows = append(rows, row)
 		}

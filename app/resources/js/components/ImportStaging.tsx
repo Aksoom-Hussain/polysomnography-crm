@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 
-/** Replaces the night's stages with a hypnogram scored by hand in other software. */
+/** Replaces the night's stages or events with scoring done by hand in other software. */
 export default function ImportStaging({
     studyId,
     unsaved,
@@ -10,11 +10,14 @@ export default function ImportStaging({
     unsaved: boolean;
     busy: boolean;
 }) {
-    const form = useForm<{ file: File | null }>({ file: null });
+    const form = useForm<{ files: File[] }>({ files: [] });
+
+    // One file's own error, such as its size, is keyed files.0.
+    const error = Object.values(form.errors)[0];
 
     return (
         <details className="card px-4 py-3 text-sm">
-            <summary className="text-slate-700">Import manual staging from other software</summary>
+            <summary className="text-slate-700">Import manual scoring from other software</summary>
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
@@ -31,31 +34,39 @@ export default function ImportStaging({
                 className="mt-3 space-y-3"
             >
                 <p className="max-w-3xl text-slate-600">
-                    Accepts a DOMINO sleep profile (text), EDF+ stage annotations, or a list or CSV with one stage per
-                    30 s epoch covering the whole recording. It replaces every stage on this night, including earlier
-                    manual stages; scored events are kept. The results then show how well the automatic staging agrees.
-                    Only the stages are stored, not the file.
+                    <strong>Stages:</strong> a DOMINO sleep profile (text), EDF+ stage annotations, or a list or CSV
+                    with one stage per 30 s epoch covering the whole recording. They replace every stage on this night,
+                    including earlier manual stages.
+                </p>
+                <p className="max-w-3xl text-slate-600">
+                    <strong>Events:</strong> DOMINO&apos;s flow, SpO₂, PLM and arousal event lists (text). Each replaces
+                    all events of its kind, including earlier manual changes to them.
+                </p>
+                <p className="max-w-3xl text-slate-600">
+                    Choose up to five files of one night together. The results then show how well the automatic scoring
+                    agrees. Only the stages and events are stored, not the files.
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                     <input
                         type="file"
-                        aria-label="Staging file"
+                        multiple
+                        aria-label="Scoring files"
                         accept=".txt,.csv,.tsv,.edf"
-                        onChange={(e) => form.setData('file', e.target.files?.[0] ?? null)}
+                        onChange={(e) => form.setData('files', Array.from(e.target.files ?? []))}
                         className="text-sm"
                     />
                     <button
                         type="submit"
-                        disabled={!form.data.file || form.processing || unsaved || busy}
+                        disabled={!form.data.files.length || form.processing || unsaved || busy}
                         className="btn btn-scorer"
                     >
-                        {form.processing ? 'Importing…' : 'Import staging'}
+                        {form.processing ? 'Importing…' : 'Import scoring'}
                     </button>
                 </div>
                 {unsaved && <p className="text-slate-600">Save or discard your unsaved scoring changes first.</p>}
-                {form.errors.file && (
+                {error && (
                     <p role="alert" className="text-red-600">
-                        {form.errors.file}
+                        {error}
                     </p>
                 )}
             </form>

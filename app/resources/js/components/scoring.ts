@@ -33,6 +33,7 @@ export const EVENT_COLORS: Record<string, string> = {
 export function eventLabel(e: ScoredEvent) {
     const parts = [`${e.type.replace('_', ' ')} at ${clock(e.start)} (${e.duration}s)`];
     if (e.source === 'manual') parts.push('added by scorer');
+    if (e.source === 'imported') parts.push('imported');
     if (e.pending) parts.push('unsaved');
     if (e.cause) parts.push(e.cause);
     if (e.nadir != null) parts.push(`nadir ${e.nadir}%`);

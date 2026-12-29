@@ -148,7 +148,7 @@ func fromEDF(data []byte, night Night) ([]span, error) {
 var (
 	profileRow = regexp.MustCompile(`^(?:\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\s+)?(\d{1,2}):(\d{2}):(\d{2})(?:[.,]\d+)?\s*;\s*([^;]+?)\s*;?$`)
 	headerRate = regexp.MustCompile(`(?i)^(?:rate|epoch length)\s*:\s*(\d+)\s*s`)
-	headerDate = regexp.MustCompile(`(?i)^start time\s*:\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\b`)
+	headerDate = regexp.MustCompile(`(?i)^start ?time\s*:\s*(\d{1,2})([./-])(\d{1,2})[./-](\d{4})\b`)
 )
 
 type profileEntry struct {
@@ -172,21 +172,14 @@ func profileRows(lines []string) []profileEntry {
 
 // fromProfile places each row by its clock time, because a profile often starts later than the recording.
 func fromProfile(lines []string, rows []profileEntry, night Night) ([]span, error) {
-	if night.Start.IsZero() {
-		return nil, errors.New("The recording has no start time, so a file with clock times can't be lined up with it.")
+	if err := checkNight(lines, night); err != nil {
+		return nil, err
 	}
 	length := float64(epochSeconds)
 	for _, line := range lines {
 		if m := headerRate.FindStringSubmatch(line); m != nil {
 			if seconds, _ := strconv.Atoi(m[1]); seconds > 0 {
 				length = float64(seconds)
-			}
-		}
-		if m := headerDate.FindStringSubmatch(line); m != nil {
-			started, err := time.Parse("2.1.2006", m[1]+"."+m[2]+"."+m[3])
-			// One day of slack: the profile may begin after midnight.
-			if err == nil && math.Abs(started.Sub(night.Start.Truncate(day*time.Second)).Hours()) > 24 {
-				return nil, fmt.Errorf("This sleep profile is from %s, not from this night.", started.Format("2 January 2006"))
 			}
 		}
 	}
@@ -210,6 +203,43 @@ func fromProfile(lines []string, rows []profileEntry, night Night) ([]span, erro
 	}
 
 	return spans, nil
+}
+
+// checkNight refuses a file with clock times that can't be lined up with the recording, or that is from another night.
+func checkNight(lines []string, night Night) error {
+	if night.Start.IsZero() {
+		return errors.New("The recording has no start time, so a file with clock times can't be lined up with it.")
+	}
+	for _, line := range lines {
+		m := headerDate.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		// DOMINO writes the date the way Windows is set up: with slashes the month may come first.
+		layouts := []string{"2.1.2006"}
+		if m[2] == "/" {
+			layouts = append(layouts, "1.2.2006")
+		}
+		var started time.Time
+		for _, layout := range layouts {
+			date, err := time.Parse(layout, m[1]+"."+m[3]+"."+m[4])
+			if err != nil {
+				continue
+			}
+			// One day of slack: the file may begin after midnight.
+			if math.Abs(date.Sub(night.Start.Truncate(day*time.Second)).Hours()) <= 24 {
+				return nil
+			}
+			if started.IsZero() {
+				started = date
+			}
+		}
+		if !started.IsZero() {
+			return fmt.Errorf("This file is from %s, not from this night.", started.Format("2 January 2006"))
+		}
+	}
+
+	return nil
 }
 
 // fromList reads one stage per epoch from the start of the recording. Without times the only proof that it belongs
@@ -269,11 +299,11 @@ func stageOf(name string) string {
 	switch strings.ToUpper(strings.TrimSpace(name)) {
 	case "W", "WAKE", "WACH", "0":
 		return "WAKE"
-	case "N1", "S1", "1":
+	case "N1", "S1", "1", "STADIUM 1":
 		return "N1"
-	case "N2", "S2", "2":
+	case "N2", "S2", "2", "STADIUM 2":
 		return "N2"
-	case "N3", "S3", "3", "N4", "S4", "4":
+	case "N3", "S3", "3", "N4", "S4", "4", "STADIUM 3", "STADIUM 4":
 		return "N3"
 	case "R", "REM", "5":
 		return "REM"

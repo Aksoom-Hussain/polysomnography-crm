@@ -34,7 +34,9 @@ re-staging. Scoring history lists who changed what.
 A night staged by hand in other software is imported on the same tab: a DOMINO
 sleep profile (text, placed by clock time), EDF+ stage annotations, or a list or
 CSV with one stage per 30 s epoch for the whole recording. Everything is computed
-on the imported stages, and the results show how well the automatic staging agrees.
+on the imported stages, and the results show how well the automatic staging agrees. DOMINO's flow, SpO2,
+PLM and arousal event lists go in the same way and replace the automatic events
+of their kind; see [domino.md](domino.md) for the files and the rule differences.
 
 ## 4. Report
 
