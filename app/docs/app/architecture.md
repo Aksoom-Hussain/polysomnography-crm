@@ -11,6 +11,7 @@ frontend and a Python analysis script called as a subprocess.
 - Analysis: `analysis/analyze.py` in its own venv `analysis/.venv` (YASA 0.8.1, MNE, SciPy). Tests: `analysis/test_analyze.py`. `analysis/group_tests.py` runs the comparison statistics.
 - AI summaries: Ollama on `127.0.0.1:11434` (`OLLAMA_URL`, `OLLAMA_MODEL`), called by the `WriteSummary` job through `support/ollama`. Optional; `start.cmd` starts it with cloud models off.
 - Run everything locally with `laravel dev` (Go server, queue worker, Vite). App on http://localhost:8000.
+- Or run it with Docker (`compose.yaml`), on http://localhost:8080: see [docker.md](docker.md).
 
 ## Folders
 

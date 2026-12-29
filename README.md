@@ -28,7 +28,19 @@ the thesis covariates, and exports one de-identified row per subject.
 
 The illustrated **[user manual](app/README.md)** explains every screen, step by step.
 
-## Quick start
+## Run with Docker
+
+Only [Docker Desktop](https://www.docker.com/products/docker-desktop/) is needed. On Windows, double-click
+`docker-start.cmd`. The first start builds the app and takes several minutes; then it opens http://localhost:8080.
+
+- Sign in as `admin@example.com` with the password `password`, and change the password of all three accounts below.
+- **Back up the new file `.env`** in the project folder. It holds the key to the patients' names.
+- After `git pull`, run `docker-start.cmd` again: it updates the app and keeps the data. Stop it with `docker compose stop`.
+- It starts empty and separate from an installation run with `start.cmd`.
+
+macOS and Linux, backup, restore, moving existing data in, and AI summaries: [Docker guide](app/docs/app/docker.md).
+
+## Quick start without Docker
 
 ```sh
 cd app
@@ -53,6 +65,7 @@ Seeded logins (password `password`): `admin@example.com`, `clinician@example.com
 | Path | Contents |
 | --- | --- |
 | `app/` | The application (Go backend, React frontend, Python analysis) |
+| `compose.yaml`, `docker-start.cmd`, `app/Dockerfile` | Docker setup |
 | `app/README.md` | User manual for administrators, clinicians and researchers |
 | `app/docs/app/` | How the application works: architecture, data model, routes, analysis, workflows |
 | `app/docs/aasm/` | AASM Scoring Manual v3 knowledge base and `aasm-v3.json` rule parameters |

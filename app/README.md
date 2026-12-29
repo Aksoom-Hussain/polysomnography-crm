@@ -29,12 +29,39 @@ questionnaires, naps and blood results, and compares patients for research.
 
 ## 1. Start the app
 
+There are two ways to run the app. Each has its own patients, so choose one and stay with it.
+
+| | With Docker | Without |
+| --- | --- | --- |
+| Start | `docker-start.cmd` | `start.cmd` |
+| Address | <http://localhost:8080> | <http://localhost:8000> |
+| Needs | Docker Desktop | Docker Desktop, Go, Node.js, Python |
+| Best for | Using the app, a new computer | Changing the code |
+
+### With Docker
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/).
+2. Double-click `docker-start.cmd` in the project folder. The first start takes several minutes. It creates the accounts
+   below and opens the app.
+3. Copy the new file `.env` from the project folder to a safe place ([Backups](#10-backups)).
+
+The app keeps running when you close the window, and starts again with Docker Desktop. To stop it, open PowerShell in the
+project folder and run `docker compose stop`. After an update of the project, run `docker-start.cmd` again; your data stays.
+**Never run `docker compose down -v`: it deletes all patients.**
+
+Already using `start.cmd`? The [Docker guide](docs/app/docker.md#move-the-startcmd-data-into-docker) shows how to move
+your patients.
+
+### Without Docker for the app
+
 On Windows, double-click `start.cmd` in the project folder. It opens Docker if needed, starts the database, installs
 what is missing, updates the tables and opens <http://localhost:8000>. Keep its window open while you work; press
 **Ctrl+C** in it to stop. If port 8000 is taken, run `start.cmd -Port 8010`.
 
 `start.cmd` needs Docker Desktop, Go, Node.js and Python, an `app/.env` file, and the database container
-`polysomnography-postgres`. First-time setup, also for macOS and Linux, is in the [project README](../README.md#quick-start).
+`polysomnography-postgres`. First-time setup, also for macOS and Linux, is in the [project README](../README.md#quick-start-without-docker).
+
+### First accounts
 
 A new installation has three accounts, all with the password `password`:
 
@@ -212,7 +239,7 @@ patient or a comparison. Nothing is sent to the internet. Treat it as a draft: i
 - Names, hospital IDs, birthdates, sex and recording dates are encrypted in the database.
 - Every sign-in, view, export and change is written to an audit log that can't be edited.
 - The original recordings can't be downloaded from the app. They and the scanned forms are stored
-  **unencrypted** in `app/storage`, with the patient's name still in them, so protect the computer with a password and disk encryption.
+  **unencrypted** in `app/storage` (with Docker, in its storage volume), with the patient's name still in them, so protect the computer with a password and disk encryption.
 
 The app does not record consent: import only patients who have already given it in writing. Every analysed patient is
 included in the comparison and the thesis export.
@@ -226,7 +253,8 @@ who withdraws.
 
 ## 10. Backups
 
-The app does not back itself up. Keep all three together, somewhere encrypted:
+The app does not back itself up. With Docker, follow [Back up](docs/app/docker.md#back-up) in the Docker guide; the key is
+then in `.env` in the project folder, not in `app/.env`. Without it, keep all three together, somewhere encrypted:
 
 | What | Why |
 | --- | --- |
@@ -234,7 +262,7 @@ The app does not back itself up. Keep all three together, somewhere encrypted:
 | The database | Results, scoring, records and accounts |
 | `app/storage` | Recordings and scanned forms |
 
-To save the database to `psg.dump`, run this in PowerShell with the app started:
+To save the database to `psg.dump`, run this in PowerShell with the app started by `start.cmd`:
 
 ```powershell
 docker exec polysomnography-postgres pg_dump -U postgres -Fc polysomnography -f /tmp/psg.dump
@@ -248,7 +276,11 @@ docker exec polysomnography-postgres rm /tmp/psg.dump
 | --- | --- |
 | The page doesn't open | Run `start.cmd` again and leave its window open. |
 | "Port 8000 is used by another program" | Close that program, or run `start.cmd -Port 8010`. |
-| Status stays on queued | The window that runs the app was closed. Run `start.cmd`. |
+| Docker: "The app did not start" | Run `docker compose logs` in the project folder and read the last lines. |
+| Docker: "port is already allocated" | Set another `PSG_PORT` in `.env`, then run `docker-start.cmd`. |
+| Docker: ".env is missing" | Put `.env` back from your backup. A new one can't read the patients' names. |
+| My patients are gone | You opened the other installation. `start.cmd` is at port 8000, Docker at 8080. |
+| Status stays on queued | The app isn't running fully. Run `start.cmd` or `docker-start.cmd` again. |
 | **Analysis failed** | Read the message on the study page, then click **Re-run analysis**. |
 | AHI says "no airflow" | The recording has no airflow channel, or the app doesn't know its name. |
 | Sleep efficiency looks far too low | Set lights out and lights on. |

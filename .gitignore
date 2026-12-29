@@ -4,3 +4,6 @@
 *.pdf
 .DS_Store
 /sample/
+.env
+*.dump
+/backup/

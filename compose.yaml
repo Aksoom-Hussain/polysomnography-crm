@@ -1,0 +1,94 @@
+# PSG Manager in Docker. Start it with docker-start.cmd, or see "Run with Docker" in README.md.
+name: psg-manager
+
+x-app: &app
+  image: psg-manager
+  build: ./app
+  init: true
+  restart: unless-stopped
+  environment: &env
+    APP_NAME: PSG Manager
+    APP_ENV: production
+    APP_DEBUG: "false"
+    APP_KEY: ${APP_KEY:-}
+    APP_URL: http://localhost:${PSG_PORT:-8080}
+    DATABASE_URL: postgres://psg:${POSTGRES_PASSWORD:?copy .env.docker.example to .env and fill it in}@db:5432/polysomnography
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    SESSION_DRIVER: database
+    SESSION_LIFETIME: "15"
+    SESSION_ENCRYPT: "true"
+    SESSION_COOKIE: psg_docker_session
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: log
+    OLLAMA_URL: http://127.0.0.1:11434
+    OLLAMA_MODEL: ${OLLAMA_MODEL:-medgemma2:latest}
+  volumes:
+    - storage:/srv/psg/storage
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  # No port is published: only the containers below reach the database.
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: psg
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.docker.example to .env and fill it in}
+      POSTGRES_DB: polysomnography
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP, because the temporary server of the first start listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "psg", "-d", "polysomnography"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  migrate:
+    <<: *app
+    command: ["migrate", "--force"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    ports:
+      # This computer only. Patient data must not travel over a network without HTTPS.
+      - "127.0.0.1:${PSG_PORT:-8080}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/up', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Scores the recordings, one at a time.
+  queue:
+    <<: *app
+    command: ["queue:work"]
+    # Lets a running analysis finish before the container stops.
+    stop_grace_period: 10m
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  # Optional AI summaries. The app only accepts a language model on its own loopback address; this forwards that
+  # address, inside the queue container, to Ollama on this computer.
+  ollama-link:
+    image: alpine/socat:1.8.0.3
+    profiles: ["ai"]
+    restart: unless-stopped
+    network_mode: service:queue
+    command: ["TCP-LISTEN:11434,fork,reuseaddr,bind=127.0.0.1", "TCP:host.docker.internal:11434"]
+    depends_on:
+      - queue
+
+volumes:
+  database:
+  storage:

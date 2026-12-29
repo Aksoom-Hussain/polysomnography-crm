@@ -1,0 +1,20 @@
+# Patient data, keys and local builds must never enter an image.
+.env
+.env.*
+storage
+**/*.edf
+**/*.EDF
+**/*.pdf
+**/*.PDF
+**/*.dump
+node_modules
+public/build
+public/hot
+analysis/.venv
+**/__pycache__
+.agents
+.vscode
+.idea
+app
+app.exe
+docs/images
