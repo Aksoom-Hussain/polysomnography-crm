@@ -17,8 +17,8 @@ const EVENT_TRACKS: { label: string; types: ScoredEvent['type'][]; color: string
     { label: 'Pause', types: ['asystole'], color: 'var(--event-red)' },
 ];
 const GROUPS = [
-    ['respiratory', 'Apnea and hypopnea'],
-    ['desaturation', 'Desaturation'],
+    ['respiratory', 'Apnea, hypopnea'],
+    ['desaturation', 'Desat'],
     ['arousal', 'Arousal'],
     ['plm', 'PLM'],
 ] as const;
@@ -289,15 +289,14 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                 {events && (
                     <Table
                         title="Automatic against imported events"
-                        head={['Events', 'Manual /h', 'Auto /h', 'Found', 'Confirmed']}
+                        head={['Events', 'Manual / auto', 'Found', 'Confirmed']}
                         rows={GROUPS.flatMap(([key, label]) => {
                             const g = events[key];
                             return g
                                 ? [
                                       [
                                           label,
-                                          perHour(g.manual_index),
-                                          perHour(g.auto_index),
+                                          `${g.manual_index ?? '—'} / ${g.auto_index ?? '—'}`,
                                           share(g.sensitivity),
                                           share(g.precision),
                                       ],
@@ -305,6 +304,7 @@ export function AnalysisSummary({ analysis }: { analysis: Analysis }) {
                                 : [];
                         })}
                         foot={[
+                            ['Manual / auto', 'events per hour of sleep'],
                             ['Found', 'manual events the automatic scoring also has'],
                             ['Confirmed', 'automatic events the scorer agreed with'],
                         ]}

@@ -73,7 +73,7 @@ export default function Show({
     useEffect(() => {
         if (!pending) return;
         const timer = setInterval(
-            () => router.reload({ only: ['study', 'analysis', 'scoringHistory', 'scoring'] }),
+            () => router.reload({ only: ['study', 'analysis', 'scoringHistory', 'scoring', 'canEditScoring'] }),
             5000,
         );
         return () => clearInterval(timer);

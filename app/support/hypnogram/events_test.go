@@ -53,6 +53,13 @@ func TestDominoEventGroups(t *testing.T) {
 		{`KorrelationMA\MAK`, "PLM Arousal (EEG)", Arousal, "arousal"},
 		{`KorrelationMA\MAK`, "Arousal (Autonomic)", Arousal, ""}, // no EEG shift
 		{`SchlafFFT\MA`, "Arousal EMG", Arousal, ""},
+		{`FlowD\flow`, "Gemischte Apnoe", Respiratory, "mixed_apnea"},
+		{`FlowD\flow`, "Flusslimitationen", Respiratory, ""},
+		{`FlowD\flow`, "Körperlage Event", Respiratory, ""},
+		{`Spo2\SpO2_Analyse`, "Körperlage Entsättigung", Desaturation, ""},
+		{`PLM\plm`, "LM-Körperlage", LegMovement, ""},
+		{`PLM\plm`, "LM-Resp", LegMovement, ""},
+		{`KorrelationMA\MAK`, "Respiratorische Arousal (EEG)", Arousal, "arousal"},
 	} {
 		e := events(t, list(c.id, c.name))
 		if e.Group != c.group || (c.kind == "") != (len(e.Events) == 0) || c.kind != "" && e.Events[0].Type != c.kind {
@@ -85,5 +92,12 @@ func TestProfileDatesFollowTheWindowsFormat(t *testing.T) {
 	assertError(t, "Start Time: 14/10/2026 23:56:20"+rows, "14 October 2026")
 	if IsEventList([]byte("Start Time: 21/10/2026 23:56:20" + rows)) {
 		t.Fatal("a sleep profile is not an event list")
+	}
+}
+
+func TestWindowsTextKeepsItsUmlauts(t *testing.T) {
+	e := events(t, "Signal ID: Spo2\\SpO2_Analyse\r\nSignal Type: Impuls\r\n\r\n23:56:10,000-23:56:20,000; 10;Ents\xe4ttigung\r\n")
+	if len(e.Events) != 1 || e.Events[0].Type != "desaturation" {
+		t.Fatalf("%+v", e)
 	}
 }

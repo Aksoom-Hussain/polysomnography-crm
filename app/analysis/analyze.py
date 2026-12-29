@@ -253,6 +253,8 @@ def main(argv=None):
     if "desaturation" in compared:
         warn.append("Desaturations are the imported ones. DOMINO's default Adult profile lists only falls of 4% or more, "
                     "which makes the ODI 3% too low.")
+    if "plm" in compared:
+        warn.append("Periodic leg movements are the imported ones; the count of all leg movements in sleep is still automatic.")
     result["arousals"] = summarize_arousals(arousals, respiratory_events, plm_events, tst_h)
     result["events"] += [{"type": "arousal", **a} for a in arousals]
     result["events"].sort(key=lambda e: e["start"])

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"app/support/edf"
 )
@@ -312,7 +313,7 @@ func stageOf(name string) string {
 	return unscored
 }
 
-// textLines decodes UTF-8 or UTF-16 text and drops blank lines at the ends.
+// textLines decodes UTF-8, UTF-16 or Windows (ANSI) text and drops blank lines at the ends.
 func textLines(data []byte) []string {
 	text := string(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")))
 	if order := byteOrder(data); order != nil {
@@ -321,6 +322,12 @@ func textLines(data []byte) []string {
 			units[i] = order.Uint16(data[2+2*i:])
 		}
 		text = string(utf16.Decode(units))
+	} else if !utf8.ValidString(text) {
+		runes := make([]rune, len(text))
+		for i := range len(text) {
+			runes[i] = rune(text[i])
+		}
+		text = string(runes)
 	}
 
 	lines := strings.Split(strings.TrimSpace(text), "\n")

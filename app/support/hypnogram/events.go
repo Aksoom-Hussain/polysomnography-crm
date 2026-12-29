@@ -42,14 +42,17 @@ var eventNames = map[string]map[string]string{
 		"obstructive hypopnea": "hypopnea", "obstructive hypopnoea": "hypopnea", "obstruktive hypopnoe": "hypopnea",
 		"central hypopnea": "hypopnea", "central hypopnoea": "hypopnea", "zentrale hypopnoe": "hypopnea",
 		"flow limitation": ignored, "limitation": ignored, "rera": ignored, "body event": ignored, "body": ignored,
+		"flusslimitationen": ignored, "körperlage event": ignored,
 	},
 	Desaturation: {
 		"desaturation": "desaturation", "entsaettigung": "desaturation", "entsättigung": "desaturation",
 		"body position desaturation": ignored, "bodyentsaettigung": ignored, "hypoxic burden": ignored,
+		"körperlage entsättigung": ignored,
 	},
 	LegMovement: {
 		"p-marker": "plm",
 		"i-marker": ignored, "lm resp": ignored, "i-resp-marker": ignored, "lm body position": ignored, "body-marker": ignored,
+		"lm-resp": ignored, "lm-körperlage": ignored,
 	},
 	Arousal: {"arousal": "arousal", "arousal eeg": "arousal", "ma": "arousal", "ma eeg": "arousal"},
 }
