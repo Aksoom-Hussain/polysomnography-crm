@@ -61,6 +61,9 @@ func allStudies(t *testing.T, client *laraveltest.Client) []models.Study {
 	}
 	for _, s := range found {
 		t.Cleanup(func() { _ = os.Remove(actions.StoragePath(client.Context(), s.RawPath)) })
+		if s.RawPath != "edf/raw/"+s.SubjectCode+".edf" {
+			t.Errorf("raw path %q does not work on every system", s.RawPath)
+		}
 	}
 
 	return found

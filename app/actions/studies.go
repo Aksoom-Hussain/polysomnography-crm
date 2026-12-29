@@ -33,7 +33,8 @@ func ImportStudy(ctx context.Context, src, name string) (*models.Study, error) {
 		return nil, err
 	}
 
-	rawPath := filepath.Join("edf", "raw", code+".edf")
+	// Stored with forward slashes, so a database from Windows also works on Linux.
+	rawPath := "edf/raw/" + code + ".edf"
 	if err := copyPrivate(src, StoragePath(ctx, rawPath)); err != nil {
 		return nil, fmt.Errorf("import %s: %w", name, err)
 	}
@@ -91,7 +92,7 @@ func rejectDuplicate(ctx context.Context, study *models.Study) error {
 }
 
 func DeidentifyStudy(ctx context.Context, study *models.Study) error {
-	path := filepath.Join("edf", "deidentified", study.SubjectCode+".edf")
+	path := "edf/deidentified/" + study.SubjectCode + ".edf"
 	if err := os.MkdirAll(filepath.Dir(StoragePath(ctx, path)), 0o700); err != nil {
 		return err
 	}
