@@ -23,4 +23,5 @@ var All = []db.Migration{
 	{Name: "2026_12_25_000002_create_ai_summaries_table", Run: createAISummariesTable},
 	{Name: "2026_12_28_000000_add_staging_to_scoring_edits_table", Run: addStagingToScoringEditsTable},
 	{Name: "2026_12_30_000000_add_events_to_scoring_edits_table", Run: addEventsToScoringEditsTable},
+	{Name: "2026_12_30_000001_drop_research_consent_from_studies_table", Run: dropResearchConsentFromStudiesTable},
 }

@@ -37,11 +37,11 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
         <AppLayout title="Compare patients">
             <PageHeader
                 title="Compare patients"
-                description={`${patients.length} ${patients.length === 1 ? 'patient' : 'patients'}, each counted once by their first diagnostic night. Only analysed studies with research consent are used.`}
+                description={`${patients.length} ${patients.length === 1 ? 'patient' : 'patients'}, each counted once by their first diagnostic night. Only analysed studies are used.`}
                 actions={
                     <a
                         href="/exports/thesis"
-                        title="One row per consented, analysed overnight study, with no patient identity"
+                        title="One row per analysed overnight study, with no patient identity"
                         className="btn"
                     >
                         <Icon name="download" className="size-4" />
@@ -93,7 +93,7 @@ export default function Index({ groupBy, groupings, metrics, comparison, summary
                         {leftOut.length} {leftOut.length === 1 ? 'patient is' : 'patients are'} left out
                     </summary>
                     <p className="mt-2 text-slate-500">
-                        To include a patient, open their overnight study, record research consent and run the analysis.
+                        To include a patient, open their overnight study and run the analysis.
                     </p>
                     <ul className="mt-2 space-y-1">
                         {leftOut.map((p) => (

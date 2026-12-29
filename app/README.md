@@ -54,10 +54,9 @@ You are signed out after 15 minutes without activity.
 | | Administrator | Clinician | Researcher |
 | --- | :---: | :---: | :---: |
 | See patient names and dates | yes | yes | no, codes only |
-| See recordings | all | all | consented and de-identified only |
+| See recordings | all | all | de-identified only |
 | Import, analyse and score recordings | yes | yes | no |
 | Enter measurements, questionnaires, naps, blood results | yes | yes | no |
-| Record or withdraw research consent | yes | yes | no |
 | Compare patients, export the thesis table | yes | yes | yes, over the recordings they can see |
 | De-identify a recording | yes | no | no |
 | Manage users, read the audit log | yes | no | no |
@@ -83,9 +82,7 @@ account: they are signed out at once, and the audit log keeps their name.
    ([section 7](#7-records-you-enter)).
 7. **Print.** Click **Print or save PDF**. The entry boxes are left out, and there is room for the interpretation and
    signature.
-8. **Record consent.** If the patient agreed to research, click **Record consent** under **Settings and release**. Without
-   it the patient is left out of the comparison and the export.
-9. **Compare or export.** Open **Compare**, or click **Thesis export (CSV)** under **Studies**.
+8. **Compare or export.** Open **Compare**, or click **Thesis export (CSV)** under **Studies**.
 
 ![Patients page with the import box and the list of profiles](docs/images/patients.png)
 
@@ -106,7 +103,7 @@ right one, or to a new profile.
 | Export | Where | Contains |
 | --- | --- | --- |
 | Report | **Print or save PDF** | One study, with identity for clinicians |
-| Thesis table (CSV) | **Thesis export (CSV)** under **Studies**, or **Export all nights (CSV)** under **Compare** | One row per consented, analysed overnight study, by code. No names, birthdates or recording dates, but it does hold the date the blood was taken. |
+| Thesis table (CSV) | **Thesis export (CSV)** under **Studies**, or **Export all nights (CSV)** under **Compare** | One row per analysed overnight study, by code. No names, birthdates or recording dates, but it does hold the date the blood was taken. |
 | De-identified EDF | Study page | The recording without identity. The original can't be downloaded. |
 
 ## 5. Reviewing signals and scoring
@@ -191,7 +188,7 @@ Open the overnight study and click **Open report**. Everything is optional; a mi
 Group patients by sleepiness (MSLT), OSA severity, sex or BMI, then choose a measure. The page shows one dot per patient,
 a table of every measure by group, how each measure relates to sleepiness, and the patients side by side.
 
-**Who is included.** Each patient counts once, by their first diagnostic night that is analysed and has research consent.
+**Who is included.** Each patient counts once, by their first diagnostic night that is analysed.
 Administrators and clinicians also see who is left out and why.
 
 **Which test is used**
@@ -217,15 +214,15 @@ patient or a comparison. Nothing is sent to the internet. Treat it as a draft: i
 - The original recordings can't be downloaded from the app. They and the scanned forms are stored
   **unencrypted** in `app/storage`, with the patient's name still in them, so protect the computer with a password and disk encryption.
 
-To share a study with researchers, open its **Settings and release** tab:
+The app does not record consent: import only patients who have already given it in writing. Every analysed patient is
+included in the comparison and the thesis export.
 
-1. A clinician or administrator clicks **Record consent**.
-2. An administrator clicks **De-identify**. This makes a copy with the identity removed from the file header, the date
-   replaced and the patient's name masked in the annotations. Free-text notes can still hold other personal details, so
-   read them first.
+To share a study with researchers, an administrator opens its **Settings and release** tab and clicks **De-identify**.
+This makes a copy with the identity removed from the file header, the date replaced and the patient's name masked in the
+annotations. Free-text notes can still hold other personal details, so read them first.
 
-Researchers then see the study by code only. **Withdraw consent** hides it again; copies they already downloaded stay with
-them.
+Researchers then see the study by code only. The app has no button to take a released study back or to remove a patient
+who withdraws.
 
 ## 10. Backups
 
@@ -256,7 +253,7 @@ docker exec polysomnography-postgres rm /tmp/psg.dump
 | AHI says "no airflow" | The recording has no airflow channel, or the app doesn't know its name. |
 | Sleep efficiency looks far too low | Set lights out and lights on. |
 | New measures are missing on an old study | Click **Re-run analysis**; stored results don't change by themselves. |
-| A patient is missing from **Compare** | Open the "left out" list there. The usual reason is missing consent. |
+| A patient is missing from **Compare** | Open the "left out" list there. The usual reason is that the night is not analysed yet, or is not a diagnostic one. |
 | Group says "Not recorded" | Enter all five naps on the overnight study's report. |
 | Staging import is refused | The message gives the reason, usually another night's file or a list of the wrong length. |
 | Forgotten password | An administrator sets a new one under **Users and roles**. |

@@ -54,7 +54,7 @@ func TestCliniciansSaveScoringEdits(t *testing.T) {
 	client := tests.New(t)
 	queued := queuetest.New(client)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 	if err := model.Update(client.Context(), &s, db.Values{"analysis": db.NewJSON(json.RawMessage(scored))}); err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestScoringEditsAreValidatedAndRestricted(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	s := study(t, client, true, true) // one hour: epochs 0-119
+	s := study(t, client, true) // one hour: epochs 0-119
 	url := "/studies/" + itoa(s.ID) + "/scoring-edits"
 	edit := map[string]any{"epochs": []map[string]any{{"epoch": 0, "stage": "N2"}}}
 
@@ -110,7 +110,7 @@ func TestRescoreSendsEditsAndTheAutomaticHypnogram(t *testing.T) {
 		return processtest.Result{Output: scored}
 	}))
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 	previous := `{"hypnogram":["N1","N2"],"auto_hypnogram":["WAKE","N2"],"confidence":[0.9,0.8]}`
 	if err := model.Update(client.Context(), &s, db.Values{"analysis": db.NewJSON(json.RawMessage(previous))}); err != nil {
 		t.Fatal(err)

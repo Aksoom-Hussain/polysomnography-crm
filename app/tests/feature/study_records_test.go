@@ -17,7 +17,7 @@ import (
 func scoredStudy(t *testing.T, client *laraveltest.Client) models.Study {
 	t.Helper()
 
-	s := study(t, client, true, true)
+	s := study(t, client, true)
 	if err := model.Update(client.Context(), &s, db.Values{"analysis": db.NewJSON(json.RawMessage(scored))}); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestScannedFormsAreKeptPrivately(t *testing.T) {
 	client.ActingAs(&researcher).Get(file).AssertForbidden()
 	client.ActingAs(&researcher).Upload(url, form, webtest.FakeImage("file", "x.png", 10, 10)).AssertForbidden()
 
-	other := study(t, client, false, false)
+	other := study(t, client, false)
 	client.ActingAs(&clinician).Get("/studies/" + itoa(other.ID) + "/attachments/" + itoa(attachment.ID)).AssertNotFound()
 
 	client.ActingAs(&clinician).Upload(url, form, webtest.File{Field: "file", Name: "form.html", Content: []byte("<script>alert(1)</script>")}).

@@ -32,11 +32,7 @@ export default function Index({ studies }: { studies: Row[] }) {
                 title="Studies"
                 description="Every recording you can open, newest first."
                 actions={
-                    <a
-                        href="/exports/thesis"
-                        title="One row per consented, analysed study, keyed by subject code"
-                        className="btn"
-                    >
+                    <a href="/exports/thesis" title="One row per analysed study, keyed by subject code" className="btn">
                         <Icon name="download" className="size-4" />
                         Thesis export (CSV)
                     </a>
@@ -104,7 +100,6 @@ export default function Index({ studies }: { studies: Row[] }) {
                                     <th className="num" title="Oxygen desaturation index, per hour">
                                         ODI 3%
                                     </th>
-                                    <th>Research consent</th>
                                     <th>De-identified</th>
                                 </tr>
                             </thead>
@@ -127,16 +122,13 @@ export default function Index({ studies }: { studies: Row[] }) {
                                         <td className="num font-medium">{s.summary?.ahi ?? '—'}</td>
                                         <td className="num">{s.summary?.odi3 ?? '—'}</td>
                                         <td>
-                                            <YesNo value={s.research_consent} />
-                                        </td>
-                                        <td>
                                             <YesNo value={s.deidentified_at != null} />
                                         </td>
                                     </tr>
                                 ))}
                                 {shown.length === 0 && (
                                     <tr>
-                                        <td colSpan={11} className="text-slate-600">
+                                        <td colSpan={10} className="text-slate-600">
                                             No study matches.{' '}
                                             <button
                                                 type="button"

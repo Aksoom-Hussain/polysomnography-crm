@@ -32,10 +32,10 @@ func fakeOllama(client *laraveltest.Client, tags string, overviews ...string) *h
 		Respond("127.0.0.1:11434/api/chat", httpclienttest.NewSequence(answers...))
 }
 
-func analysedNight(t *testing.T, client *laraveltest.Client, consent, deidentified bool, code string, ahi, n3 float64) models.Study {
+func analysedNight(t *testing.T, client *laraveltest.Client, deidentified bool, code string, ahi, n3 float64) models.Study {
 	t.Helper()
 
-	s := study(t, client, consent, deidentified)
+	s := study(t, client, deidentified)
 	err := model.Update(client.Context(), &s, db.Values{
 		"subject_code": "PSG-" + code, "patient_code": crypt.NewEncrypted(code), "height_cm": 170.0, "weight_kg": 95.0,
 		"analysis": db.NewJSON(json.RawMessage(fmt.Sprintf(
@@ -54,7 +54,7 @@ func analysedNight(t *testing.T, client *laraveltest.Client, consent, deidentifi
 func TestAPatientSummaryIsWrittenFromDeidentifiedFacts(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := analysedNight(t, client, false, false, "A", 42.3, 9)
+	s := analysedNight(t, client, false, "A", 42.3, 9)
 	ollama := fakeOllama(client, localModels,
 		"The AHI puts the OSA severity at severe. The patient has a low N3 of 9 %. The BMI is above the thesis limit of 30.",
 		"The AHI puts the OSA severity at severe. The BMI is above the thesis limit.")
@@ -92,7 +92,7 @@ func TestSummariesFailWithoutALocalModel(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			client := tests.New(t)
 			clinician := userWithRole(t, client, models.Clinician)
-			s := analysedNight(t, client, false, false, "A", 42.3, 9)
+			s := analysedNight(t, client, false, "A", 42.3, 9)
 			ollama := fakeOllama(client, tags, "The AHI puts the OSA severity at severe.")
 			page := "/patients/" + itoa(*s.PatientID)
 
@@ -109,7 +109,7 @@ func TestSummariesFailWithoutALocalModel(t *testing.T) {
 func TestATextThatDoesNotMatchTheDataIsDiscarded(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := analysedNight(t, client, false, false, "A", 42.3, 9)
+	s := analysedNight(t, client, false, "A", 42.3, 9)
 	wrong := "The AHI puts the OSA severity at mild. The patient should start CPAP."
 	fakeOllama(client, localModels, wrong, wrong, wrong)
 	page := "/patients/" + itoa(*s.PatientID)
@@ -122,8 +122,8 @@ func TestResearchersGetTheirOwnSummary(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	s := analysedNight(t, client, true, true, "A", 42.3, 9)
-	hidden := analysedNight(t, client, false, true, "B", 42.3, 9)
+	s := analysedNight(t, client, true, "A", 42.3, 9)
+	hidden := analysedNight(t, client, false, "B", 42.3, 9)
 	text := "The AHI puts the OSA severity at severe."
 	fakeOllama(client, localModels, text, text)
 	page := "/patients/" + itoa(*s.PatientID)
@@ -145,7 +145,7 @@ func TestAComparisonSummaryNeedsTwoGroupsOfTwo(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	add := func(code, sex string, ahi, n3 float64) {
-		s := analysedNight(t, client, true, false, code, ahi, n3)
+		s := analysedNight(t, client, false, code, ahi, n3)
 		if err := model.Update(client.Context(), &s, db.Values{"sex": crypt.NewEncrypted(sex)}); err != nil {
 			t.Fatal(err)
 		}

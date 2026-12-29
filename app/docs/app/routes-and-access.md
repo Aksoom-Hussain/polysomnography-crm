@@ -15,7 +15,7 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | POST | /patients/{patient}/summary | patientsummaries.Store | viewers of the patient; queues `WriteSummary` |
 | POST | /comparison/summary | comparisonsummaries.Store | all, over their own cohort; queues `WriteSummary` |
 | GET | /comparison?group_by= | comparisons.Index | all; same cohort rule as the thesis export. The group tests load in a second request (`tests`) |
-| GET | /studies | studies.Index | all; researchers see only consented, de-identified studies |
+| GET | /studies | studies.Index | all; researchers see only de-identified studies |
 | POST | /studies | studies.Store | admin, clinician; EDF upload (up to 8 GB a request), files each under its patient and queues analysis |
 | GET | /exports/thesis | thesisexports.Show | all; researchers only research-ready rows |
 | GET | /studies/{study} | studies.Show | viewers of the study |
@@ -34,7 +34,6 @@ it. Researchers get 404 (not 403) for studies they may not see.
 | POST, DELETE | /studies/{study}/mslt-naps[/{nap}] | msltnaps.Store / Destroy | admin, clinician |
 | POST, GET, DELETE | /studies/{study}/attachments[/{attachment}] | studyattachments.Store / Show / Destroy | admin, clinician |
 | POST | /studies/{study}/deidentification | deidentifications.Store | admin |
-| POST, DELETE | /studies/{study}/consent | consents.Store / Destroy | admin, clinician |
 | GET, POST | /users | users.Index / Store | admin |
 | GET, PUT | /users/{user}/edit, /users/{user} | users.Edit / Update | admin; own role is locked |
 | PUT | /users/{user}/password | userpasswords.Update | admin, not for their own account |
@@ -44,10 +43,10 @@ it. Researchers get 404 (not 403) for studies they may not see.
 
 ## Policies (`models/study.go`)
 
-- `ViewStudy`: admin/clinician always; researcher only if `IsResearchReady()` (consent and de-identified copy), else 404.
+- `ViewStudy`: admin/clinician always; researcher only if `IsResearchReady()` (de-identified copy), else 404.
 - `ViewPatient`: admin/clinician always; researcher only with at least one research-ready study, else 404.
 - `ImportStudies`: admin/clinician.
-- `EditStudy`, `AnalyzeStudy`, `RecordConsent`: admin/clinician.
+- `EditStudy`, `AnalyzeStudy`: admin/clinician.
 - `DeidentifyStudy`: admin.
 - `ExportStudy`: needs a de-identified copy; researcher also needs research-ready.
 - `FileFor(user)`: admin/clinician read the raw file, researchers the de-identified one.

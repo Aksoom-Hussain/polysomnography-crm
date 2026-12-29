@@ -60,7 +60,7 @@ func TestARoleChangeTakesEffectOnAnOpenSession(t *testing.T) {
 	client := tests.New(t)
 	admin := userWithRole(t, client, models.Admin)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 	session := signIn(client, clinician, "password")
 	session.Get("/studies/" + itoa(s.ID)).AssertOK()
 
@@ -150,7 +150,7 @@ func TestPermissionsMatchTheDocumentedRoles(t *testing.T) {
 			}
 		}
 	}
-	if counts[models.Admin] != 12 || counts[models.Clinician] != 9 || counts[models.Researcher] != 2 {
+	if counts[models.Admin] != 11 || counts[models.Clinician] != 8 || counts[models.Researcher] != 2 {
 		t.Fatalf("permissions per role are %v", counts)
 	}
 

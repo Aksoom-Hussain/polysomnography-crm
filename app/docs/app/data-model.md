@@ -31,7 +31,6 @@ birthdates never match. A profile left without recordings by a move is deleted.
 | patient_name, patient_code, birthdate, sex, recorded_on, original_filename | encrypted string | From the EDF header, AES-256 with `APP_KEY`; never sent to researchers |
 | raw_path | string | Identified copy under `storage/edf/raw/` |
 | deidentified_path, deidentified_sha256, deidentified_at | nullable | Set by the de-identify job |
-| research_consent | bool | Researchers see a study only when consent and de-identified copy both exist |
 | duration_seconds | float | Recording length |
 | signals | JSON `[]edf.Signal` | Channel label, unit, sample rate, physical range |
 | analysis_status | `queued`, `running`, `done`, `failed` | |
@@ -92,5 +91,5 @@ The latest row is shown.
 ## audit_logs
 
 `user_id, study_id, target_user_id, action, ip, created_at`. Append-only (enforced by the
-database). `target_user_id` is the account an account change was made to. Written for login, logout, every study view, export, consent change,
+database). `target_user_id` is the account an account change was made to. Written for login, logout, every study view, export,
 de-identification, edit, record save, and profile, password, role and suspension change.

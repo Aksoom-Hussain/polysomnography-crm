@@ -42,7 +42,7 @@ frontend and a Python analysis script called as a subprocess.
 1. Route in `routes/web.go` calls a handler, e.g. `studyreports.Show`.
 2. Handler loads the study with `model.FromRoute`, checks the policy, and hides studies the user may not see with 404.
 3. Identity fields are only decrypted and sent when `user.SeesIdentity()` (admin, clinician).
-4. Every read of patient data, export, consent change or edit is written to `audit_logs` via `actions.Audit`.
+4. Every read of patient data, export or edit is written to `audit_logs` via `actions.Audit`.
 5. Handler returns an Inertia page or `web.Back()` with a flash.
 
 ## Analysis flow

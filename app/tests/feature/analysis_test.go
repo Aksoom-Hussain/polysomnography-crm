@@ -25,7 +25,7 @@ const scored = `{"engine":"yasa 0.8.1","epoch_seconds":30,"hypnogram":["WAKE","N
 func TestResearchersCannotStartAnalysis(t *testing.T) {
 	client := tests.New(t)
 	researcher := userWithRole(t, client, models.Researcher)
-	s := study(t, client, true, true)
+	s := study(t, client, true)
 
 	client.ActingAs(&researcher).Post("/studies/"+itoa(s.ID)+"/analysis", nil).AssertForbidden()
 }
@@ -34,7 +34,7 @@ func TestCliniciansQueueAnalysis(t *testing.T) {
 	client := tests.New(t)
 	queued := queuetest.New(client)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 
 	client.ActingAs(&clinician).Post("/studies/"+itoa(s.ID)+"/analysis", nil).AssertRedirect("/")
 
@@ -47,7 +47,7 @@ func TestAnalysisJobStoresResultShownOnStudyAndReport(t *testing.T) {
 	client := tests.New(t)
 	processtest.New(client).Respond("*analyze.py*", processtest.Result{Output: scored})
 	researcher := userWithRole(t, client, models.Researcher)
-	s := study(t, client, true, true)
+	s := study(t, client, true)
 
 	if err := (jobs.AnalyzeStudy{StudyID: s.ID}).Handle(client.Context()); err != nil {
 		t.Fatal(err)
@@ -69,7 +69,7 @@ func TestAnalysisJobStoresResultShownOnStudyAndReport(t *testing.T) {
 func TestFailedAnalysisKeepsTheError(t *testing.T) {
 	client := tests.New(t)
 	processtest.New(client).Respond("*analyze.py*", processtest.Result{ErrorOutput: "Traceback\nNo central EEG channel found\n", ExitCode: 1})
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 
 	if err := (jobs.AnalyzeStudy{StudyID: s.ID}).Handle(client.Context()); err == nil {
 		t.Fatal("expected the job to fail")
@@ -88,7 +88,7 @@ func TestSettingsPlaceLightsOnTheRecordingAndRescore(t *testing.T) {
 	client := tests.New(t)
 	queued := queuetest.New(client)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false) // recorded 02.03.02 22.15.00, one hour long
+	s := study(t, client, false) // recorded 02.03.02 22.15.00, one hour long
 	if err := model.Update(client.Context(), &s, db.Values{"analysis": db.NewJSON(json.RawMessage(scored))}); err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestSettingsRejectLightsOutsideTheRecording(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	s := study(t, client, true, true)
+	s := study(t, client, true)
 
 	client.ActingAs(&clinician).Put("/studies/"+itoa(s.ID), url.Values{"lights_out": {"05:00"}, "study_type": {"diagnostic"}}).
 		AssertInvalid("lights_out")
@@ -135,7 +135,7 @@ func TestAnalysisReceivesAgeAndSettings(t *testing.T) {
 		program, args = cmd.Program, cmd.Args
 		return processtest.Result{Output: scored}
 	}))
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 	if err := model.Update(client.Context(), &s, db.Values{"lights_out_seconds": 600, "supplemental_o2": true}); err != nil {
 		t.Fatal(err)
 	}

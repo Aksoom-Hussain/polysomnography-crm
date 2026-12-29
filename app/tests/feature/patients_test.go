@@ -149,9 +149,9 @@ func TestPatientMatching(t *testing.T) {
 func TestResearchersSeeOnlyResearchReadyRecordingsOfAPatient(t *testing.T) {
 	client := tests.New(t)
 	researcher := userWithRole(t, client, models.Researcher)
-	ready := study(t, client, true, true)
-	study(t, client, true, false)
-	hidden := study(t, client, false, false)
+	ready := study(t, client, true)
+	study(t, client, false)
+	hidden := study(t, client, false)
 	if err := actions.CreatePatient(client.Context(), &hidden); err != nil {
 		t.Fatal(err)
 	}
@@ -177,8 +177,8 @@ func TestMovingARecordingToAnotherPatient(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	night := study(t, client, true, true)
-	day := study(t, client, true, false)
+	night := study(t, client, true)
+	day := study(t, client, false)
 	if err := model.Update(client.Context(), &day, db.Values{"study_type": "mslt", "overnight_study_id": night.ID}); err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestComparisonHasOneRowPerPatientAndGroupsThem(t *testing.T) {
 		return db.NewJSON(json.RawMessage(fmt.Sprintf(`{"respiratory":{"ahi":%v,"severity":%q}}`, ahi, severity)))
 	}
 	add := func(code, recordedOn string, values db.Values) models.Study {
-		s := study(t, client, true, true)
+		s := study(t, client, true)
 		values["subject_code"] = "PSG-" + code + recordedOn
 		values["patient_code"] = crypt.NewEncrypted(code)
 		values["recorded_on"] = crypt.NewEncrypted(recordedOn)
@@ -227,7 +227,7 @@ func TestComparisonHasOneRowPerPatientAndGroupsThem(t *testing.T) {
 	add("A", "01.03.26 22.00.00", db.Values{"analysis": analysis(1, "normal"), "study_type": "titration"})
 	add("B", "02.03.26 22.00.00", db.Values{"analysis": analysis(14, "mild")})
 	add("C", "02.03.26 22.00.00", db.Values{"analysis": analysis(40, "severe"), "deidentified_path": nil})
-	add("D", "02.03.26 22.00.00", db.Values{"analysis": analysis(50, "severe"), "research_consent": false})
+	add("D", "02.03.26 22.00.00", db.Values{"analysis": analysis(50, "severe"), "study_type": "titration"})
 	add("E", "02.03.26 22.00.00", db.Values{})
 
 	// Groups are normal, mild, moderate, severe.
@@ -238,7 +238,7 @@ func TestComparisonHasOneRowPerPatientAndGroupsThem(t *testing.T) {
 		AssertProp("comparison.stats.ahi.1.median", 12.0).
 		AssertProp("comparison.groups.3.n", 1).
 		AssertPropMissing("comparison.patients.3").
-		AssertProp("comparison.left_out.0.reason", "no research consent").
+		AssertProp("comparison.left_out.0.reason", "no diagnostic overnight study").
 		AssertProp("comparison.left_out.1.reason", "not analysed yet")
 
 	client.ActingAs(&researcher).Get("/comparison").

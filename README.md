@@ -14,7 +14,7 @@ the thesis covariates, and exports one de-identified row per subject.
 - **Sleep microstructure**: N2/N3 spindles (slow and fast) and slow waves, slow-wave–spindle coupling, absolute and relative power, slow-wave decline across the night, with arousal time left out.
 - **Review**: signal viewer with AASM display filters, hypnogram, epoch and event editing with full history; import of manual staging (DOMINO sleep profile, EDF+, CSV) with its agreement (Cohen's kappa) against the automatic staging, and of DOMINO's scored events.
 - **Report**: printable PSG report with body measurements, STOP-Bang/ESS/FSS scores, blood results, scanned forms and MSLT naps.
-- **Comparison**: all consented patients side by side, grouped by sleepiness, OSA severity, sex or BMI, one baseline night each, with the protocol's statistical tests and correlations.
+- **Comparison**: all analysed patients side by side, grouped by sleepiness, OSA severity, sex or BMI, one baseline night each, with the protocol's statistical tests and correlations.
 - **AI summaries** (optional): a language model on the same computer (Ollama; set `OLLAMA_MODEL` in `app/.env` to an installed model) words the results of a patient or a comparison; each sentence is checked against the data.
 - **Thesis export**: CSV of every endpoint per subject, no identifying data.
 
@@ -23,8 +23,8 @@ the thesis covariates, and exports one de-identified row per subject.
 | Role | Can |
 | --- | --- |
 | admin | everything, plus users, de-identification and audit log |
-| clinician | see identity, score, enter records, record consent |
-| researcher | read consented, de-identified studies and the thesis export |
+| clinician | see identity, score, enter records |
+| researcher | read de-identified studies and the thesis export |
 
 The illustrated **[user manual](app/README.md)** explains every screen, step by step.
 

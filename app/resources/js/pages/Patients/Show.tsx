@@ -86,7 +86,6 @@ export default function Show({
                             <th>Analysis</th>
                             <th className="num">TST</th>
                             <th className="num">AHI</th>
-                            <th>Research consent</th>
                             <th>De-identified</th>
                             {otherPatients && <th>Wrong patient?</th>}
                         </tr>
@@ -114,9 +113,6 @@ export default function Show({
                                 </td>
                                 <td className="num whitespace-nowrap">{minutes(r.summary?.tst)}</td>
                                 <td className="num font-medium">{r.summary?.ahi ?? '—'}</td>
-                                <td>
-                                    <YesNo value={r.research_consent} />
-                                </td>
                                 <td>
                                     <YesNo value={r.deidentified_at != null} />
                                 </td>

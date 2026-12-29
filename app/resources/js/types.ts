@@ -11,7 +11,6 @@ export type Study = {
     patient_id: number | null;
     study_type: string;
     overnight_study_id: number | null;
-    research_consent: boolean;
     duration_seconds: number;
     deidentified_at: string | null;
     deidentified_sha256: string | null;

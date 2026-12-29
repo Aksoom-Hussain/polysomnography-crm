@@ -206,7 +206,7 @@ A CRM export for this study is one row per subject: group, MSL, SOREMPs, ESS, FS
 endpoint by stage, and the biomarkers, keyed by subject code only.
 
 **Thesis export** (`GET /exports/thesis`, "Thesis export (CSV)" on the studies list): one row per overnight study with
-research consent and an analysis, ordered by subject code (MSLT and MWT recordings are left out). Researchers get only the de-identified ones, as on their study
+an analysis, ordered by subject code (MSLT and MWT recordings are left out). Researchers get only the de-identified ones, as on their study
 list. Columns, in order: subject code; `patient` (the patient's pseudonym, the same on every night of one person);
 `group` (blank until all five naps are in), `mslt_naps`, `mslt_msl_min`,
 `soremp_count`; age in whole years at the study, sex; height, weight, BMI, neck; STOP-Bang, ESS and FSS totals; TST, SE,
@@ -225,11 +225,11 @@ These are promises made to the ethics committee and to participants. The CRM mus
 - Conduct follows ICMR and GCP guidelines. Work starts only after ethics clearance.
 - Participants are identified **only by a coded number**. Records are kept in locked files and on
   password-protected systems that only the investigators can open. Nothing is shared with third parties.
-  Publication is aggregate and de-identified only. The CRM's researcher role (consented, de-identified copies,
+  Publication is aggregate and de-identified only. The CRM's researcher role (de-identified copies,
   `subject_code`) supports this.
 - Authorized AIIMS staff and the ethics committee may review records for this study (consent form wording).
 - Participants get their PSG report free, and PSG, MSLT and blood results are disclosed to them.
-- Participation is voluntary, with the right to withdraw at any time without penalty. `research_consent` must be
-  revocable and must hide the study from researchers once revoked.
+- Participation is voluntary, with the right to withdraw at any time without penalty. Consent is kept
+  on paper, not in the CRM, which has no function to remove a participant yet: a withdrawal must be handled by hand.
 - All investigations are free to the participant, paid from department funds.
 - Free treatment for research-related injury, and compensation per ICMR guidelines.

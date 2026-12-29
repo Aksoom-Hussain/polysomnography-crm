@@ -244,11 +244,10 @@ func (s *Subject) Text(p string) string {
 	return text
 }
 
-// ResearchStudies are the analysed overnight studies with research consent, for a researcher only the de-identified
-// ones, ordered by subject code.
+// ResearchStudies are the analysed overnight studies, for a researcher only the de-identified ones, ordered by
+// subject code.
 func ResearchStudies(ctx context.Context, user *models.User) ([]models.Study, error) {
 	query := model.Query[models.Study]().
-		WhereEq("research_consent", true).
 		WhereNotNull("analysis").
 		WhereNotIn("study_type", models.NapStudyTypes).
 		OrderBy("subject_code")

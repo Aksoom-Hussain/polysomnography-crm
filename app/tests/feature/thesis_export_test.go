@@ -38,14 +38,14 @@ func exportRows(t *testing.T, body string) map[string]map[string]string {
 	return rows
 }
 
-func TestThesisExportHasOneRowPerConsentedSubject(t *testing.T) {
+func TestThesisExportHasOneRowPerAnalysedNight(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	ready := study(t, client, true, true)
-	notDeidentified := study(t, client, true, false)
-	noConsent := study(t, client, false, false)
-	for _, s := range []*models.Study{&ready, &notDeidentified, &noConsent} {
+	ready := study(t, client, true)
+	notDeidentified := study(t, client, false)
+	notAnalysed := study(t, client, false)
+	for _, s := range []*models.Study{&ready, &notDeidentified} {
 		if err := model.Update(client.Context(), s, db.Values{"analysis": db.NewJSON(json.RawMessage(microScored))}); err != nil {
 			t.Fatal(err)
 		}
@@ -63,7 +63,7 @@ func TestThesisExportHasOneRowPerConsentedSubject(t *testing.T) {
 	res := client.ActingAs(&researcher).Get("/exports/thesis").AssertOK()
 	rows := exportRows(t, res.Body)
 	if len(rows) != 1 {
-		t.Fatalf("researcher export has %d rows, want only the consented de-identified study", len(rows))
+		t.Fatalf("researcher export has %d rows, want only the de-identified study", len(rows))
 	}
 	row := rows[ready.SubjectCode]
 	for column, want := range map[string]string{
@@ -84,6 +84,6 @@ func TestThesisExportHasOneRowPerConsentedSubject(t *testing.T) {
 
 	rows = exportRows(t, client.ActingAs(&clinician).Get("/exports/thesis").AssertOK().Body)
 	if _, ok := rows[notDeidentified.SubjectCode]; !ok || len(rows) != 2 {
-		t.Fatalf("clinician export has %v, want both consented studies", rows)
+		t.Fatalf("clinician export has %v, want both analysed studies and not %s", rows, notAnalysed.SubjectCode)
 	}
 }

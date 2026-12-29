@@ -58,14 +58,13 @@ Nap studies never become thesis rows.
 
 ## 6. Research release
 
-1. Clinician records research consent.
-2. Admin de-identifies: header identity replaced, start date set to `01.01.85`, name tokens masked in annotations, SHA-256 stored.
-3. Researchers can then see the study, its analysis and records, and download the de-identified EDF.
-Withdrawing consent hides it again.
+1. Admin de-identifies: header identity replaced, start date set to `01.01.85`, name tokens masked in annotations, SHA-256 stored.
+2. Researchers can then see the study, its analysis and records, and download the de-identified EDF.
+Consent is taken on paper before the recording and is not tracked in the app. A release cannot be undone in the app.
 
 ## 7. Thesis export
 
-`/exports/thesis` CSV, one row per consented, analysed, non-nap study, sorted by
+`/exports/thesis` CSV, one row per analysed, non-nap study, sorted by
 subject code. Columns: group, MSLT summary, age, sex, measurements, BMI,
 questionnaire totals, macro-architecture, AHI/ODI/SpO2/PLM, per-stage N2/N3
 spindle and slow-wave metrics, power, coupling, SWA dissipation, blood results,
@@ -75,7 +74,7 @@ codes, birthdates or dates. Each exported study is audited.
 ## 8. Comparing patients
 
 `/comparison` puts each patient in once, by their first `diagnostic` night with
-research consent and an analysis (researchers: de-identified ones only). Repeat
+an analysis (researchers: de-identified ones only). Repeat
 nights are left out because they are not independent, and titration and split
 nights because they measure treatment. Patients are grouped by MSLT sleepiness,
 AHI severity, sex or BMI (30, the thesis limit); a missing value goes to "Not
@@ -95,8 +94,8 @@ so it is in the CSV only.
 counts and pseudonyms only, never identity. "Thesis groups" and "OSA severity"
 use the comparison cohort (section 8), against 15 patients per group; they do not
 check eligibility. "Data collected" counts patients by what is recorded on their
-first diagnostic night, consented or not. "Needs attention" lists failed or
-missing analyses, unlinked daytime tests, missing consent and pending
+first diagnostic night. "Needs attention" lists failed or
+missing analyses, unlinked daytime tests and pending
 de-identification.
 
 ## 10. Accounts

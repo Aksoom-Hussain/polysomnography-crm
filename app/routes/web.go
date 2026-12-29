@@ -12,7 +12,6 @@ import (
 	"app/handlers/auditlogs"
 	"app/handlers/comparisons"
 	"app/handlers/comparisonsummaries"
-	"app/handlers/consents"
 	"app/handlers/dashboards"
 	"app/handlers/deidentifications"
 	"app/handlers/msltnaps"
@@ -84,8 +83,6 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/studies/{study}/attachments/{attachment}", studyattachments.Show)
 		route.Delete("/studies/{study}/attachments/{attachment}", studyattachments.Destroy)
 		route.Post("/studies/{study}/deidentification", deidentifications.Store)
-		route.Post("/studies/{study}/consent", consents.Store)
-		route.Delete("/studies/{study}/consent", consents.Destroy)
 
 		route.Get("/users", users.Index)
 		route.Post("/users", users.Store)

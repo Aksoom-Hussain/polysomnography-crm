@@ -123,7 +123,7 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                     <BarList bars={grouped} of={d.group_target} />
                     <p className="mt-3 text-sm text-slate-600">
                         {d.cohort === 0
-                            ? 'Patients count once their overnight study is analysed and has research consent.'
+                            ? 'Patients count once their overnight study is analysed.'
                             : ungrouped > 0 &&
                               `${ungrouped} more ${ungrouped === 1 ? 'patient has' : 'patients have'} no group yet: all 5 MSLT naps are needed.`}{' '}
                         <Link href="/comparison" className="link">
@@ -143,7 +143,7 @@ export default function Dashboard({ dashboard: d, activity, auth }: Props) {
                     )}
                 </Panel>
 
-                <Panel title="OSA severity (AHI)" note="Analysed, consented patients, by their first diagnostic night.">
+                <Panel title="OSA severity (AHI)" note="Analysed patients, by their first diagnostic night.">
                     {d.cohort === 0 ? (
                         <p className="text-sm text-slate-500">No patient to show yet.</p>
                     ) : (

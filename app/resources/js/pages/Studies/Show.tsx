@@ -35,7 +35,6 @@ type Props = StudyLinks & {
     identity?: Identity;
     deidentified: boolean;
     canDeidentify: boolean;
-    canConsent: boolean;
     viewingSource: boolean;
     canAnalyze: boolean;
     analysis: Analysis | null;
@@ -51,7 +50,6 @@ export default function Show({
     identity,
     deidentified,
     canDeidentify,
-    canConsent,
     viewingSource,
     canAnalyze,
     analysis,
@@ -82,9 +80,7 @@ export default function Show({
     const tabs: { key: Tab; label: string }[] = [
         ...(analysis ? [{ key: 'results' as const, label: 'Results' }] : []),
         { key: 'signals', label: canEditScoring ? 'Signals and scoring' : 'Signals' },
-        ...(canAnalyze || canConsent || canDeidentify
-            ? [{ key: 'settings' as const, label: 'Settings and release' }]
-            : []),
+        ...(canAnalyze || canDeidentify ? [{ key: 'settings' as const, label: 'Settings and release' }] : []),
     ];
     const [tab, setTab] = useState<Tab>(analysis ? 'results' : 'signals');
 
@@ -292,26 +288,10 @@ export default function Show({
                 <section className="card p-4 text-sm">
                     <h2 className="font-semibold">Release to researchers</h2>
                     <p className="mt-0.5 text-slate-600">
-                        Researchers see this study once both steps are done. They never see the patient&apos;s identity.
+                        Researchers see this study once a de-identified copy exists. They never see the patient&apos;s
+                        identity.
                     </p>
                     <ul className="mt-3 divide-y divide-slate-100">
-                        <Step
-                            label="Research consent"
-                            done={study.research_consent}
-                            state={study.research_consent ? 'Recorded' : 'Not recorded'}
-                        >
-                            {canConsent && (
-                                <Link
-                                    href={`/studies/${study.id}/consent`}
-                                    method={study.research_consent ? 'delete' : 'post'}
-                                    as="button"
-                                    preserveScroll
-                                    className={`btn ${study.research_consent ? 'btn-danger' : ''}`}
-                                >
-                                    {study.research_consent ? 'Withdraw consent' : 'Record consent'}
-                                </Link>
-                            )}
-                        </Step>
                         <Step
                             label="De-identified copy"
                             done={deidentified}

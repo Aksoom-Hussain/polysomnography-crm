@@ -1,6 +1,8 @@
 package feature_test
 
 import (
+	"fmt"
+	"sync/atomic"
 	"testing"
 
 	"go.laravel.com/crypt"
@@ -26,11 +28,13 @@ func userWithRole(t *testing.T, client *laraveltest.Client, role models.Role) mo
 	return user
 }
 
-func study(t *testing.T, client *laraveltest.Client, consent, deidentified bool) models.Study {
+var studies atomic.Int64
+
+func study(t *testing.T, client *laraveltest.Client, deidentified bool) models.Study {
 	t.Helper()
 
 	s := models.Study{
-		SubjectCode:      "PSG-" + map[bool]string{true: "a", false: "b"}[consent] + map[bool]string{true: "1", false: "2"}[deidentified],
+		SubjectCode:      fmt.Sprintf("PSG-%04d", studies.Add(1)),
 		PatientName:      crypt.NewEncrypted("Jane Doe"),
 		PatientCode:      crypt.NewEncrypted("MRN-1"),
 		Birthdate:        crypt.NewEncrypted("02-MAY-1951"),
@@ -38,7 +42,6 @@ func study(t *testing.T, client *laraveltest.Client, consent, deidentified bool)
 		RecordedOn:       crypt.NewEncrypted("02.03.02 22.15.00"),
 		OriginalFilename: crypt.NewEncrypted("Jane_Doe.edf"),
 		RawPath:          "edf/raw/x.edf",
-		ResearchConsent:  consent,
 		DurationSeconds:  3600,
 		Signals:          db.JSON[[]edf.Signal]{V: []edf.Signal{{Label: "EEG C3-M2", SampleRate: 256}}},
 	}
@@ -61,12 +64,11 @@ func TestGuestsAreSentToLogin(t *testing.T) {
 	client.Get("/studies").AssertRedirectToRoute("login")
 }
 
-func TestResearchersOnlySeeConsentedDeidentifiedStudies(t *testing.T) {
+func TestResearchersOnlySeeDeidentifiedStudies(t *testing.T) {
 	client := tests.New(t)
 	researcher := userWithRole(t, client, models.Researcher)
-	ready := study(t, client, true, true)
-	noConsent := study(t, client, false, true)
-	notDeidentified := study(t, client, true, false)
+	ready := study(t, client, true)
+	notDeidentified := study(t, client, false)
 
 	client.ActingAs(&researcher).Get("/studies").
 		AssertOK().
@@ -79,16 +81,15 @@ func TestResearchersOnlySeeConsentedDeidentifiedStudies(t *testing.T) {
 		AssertPropMissing("identity").
 		AssertProp("viewingSource", false)
 
-	client.ActingAs(&researcher).Get("/studies/" + itoa(noConsent.ID)).AssertNotFound()
 	client.ActingAs(&researcher).Get("/studies/" + itoa(notDeidentified.ID)).AssertNotFound()
-	client.ActingAs(&researcher).Get("/studies/" + itoa(noConsent.ID) + "/signal?channel=0").AssertNotFound()
-	client.ActingAs(&researcher).Get("/studies/" + itoa(noConsent.ID) + "/export").AssertNotFound()
+	client.ActingAs(&researcher).Get("/studies/" + itoa(notDeidentified.ID) + "/signal?channel=0").AssertNotFound()
+	client.ActingAs(&researcher).Get("/studies/" + itoa(notDeidentified.ID) + "/export").AssertNotFound()
 }
 
 func TestClinicianSeesIdentityAndTheViewIsAudited(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 
 	client.ActingAs(&clinician).Get("/studies").AssertProp("studies.0.patient_name", "Jane Doe")
 	client.ActingAs(&clinician).Get("/studies/"+itoa(s.ID)).
@@ -101,7 +102,7 @@ func TestClinicianSeesIdentityAndTheViewIsAudited(t *testing.T) {
 
 func TestPatientNameIsEncryptedAtRest(t *testing.T) {
 	client := tests.New(t)
-	study(t, client, false, false)
+	study(t, client, false)
 
 	client.AssertDatabaseMissing("studies", db.Values{"patient_name": "Jane Doe"})
 }
@@ -120,7 +121,7 @@ func TestOnlyAdminsManageUsersAndReadTheAuditLog(t *testing.T) {
 func TestOnlyAdminsDeidentify(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 
 	client.ActingAs(&clinician).Post("/studies/"+itoa(s.ID)+"/deidentification", nil).AssertForbidden()
 }

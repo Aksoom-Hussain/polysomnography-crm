@@ -11,7 +11,6 @@ type Row = {
     recordings: number;
     study_types: string[];
     analysed: number;
-    consented: number;
 };
 
 export default function Index({ patients, canImport }: { patients: Row[]; canImport: boolean }) {
@@ -36,7 +35,7 @@ export default function Index({ patients, canImport }: { patients: Row[]; canImp
                 <EmptyState title="No patients yet">
                     {canImport
                         ? 'Add their EDF recordings above to create the profiles.'
-                        : 'They appear here once a study has consent and is de-identified.'}
+                        : 'They appear here once a study is de-identified.'}
                 </EmptyState>
             ) : (
                 <section className="card overflow-hidden">
@@ -59,7 +58,6 @@ export default function Index({ patients, canImport }: { patients: Row[]; canImp
                                     {canImport && <th>Patient</th>}
                                     <th>Recordings</th>
                                     <th>Analysed</th>
-                                    <th>Research consent</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -82,14 +80,11 @@ export default function Index({ patients, canImport }: { patients: Row[]; canImp
                                         <td>
                                             <Part n={p.analysed} of={p.recordings} />
                                         </td>
-                                        <td>
-                                            <Part n={p.consented} of={p.recordings} />
-                                        </td>
                                     </tr>
                                 ))}
                                 {shown.length === 0 && (
                                     <tr>
-                                        <td colSpan={5} className="text-slate-600">
+                                        <td colSpan={4} className="text-slate-600">
                                             No patient matches “{search}”.
                                         </td>
                                     </tr>

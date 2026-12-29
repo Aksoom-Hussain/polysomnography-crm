@@ -201,14 +201,10 @@ func leftOut(ctx context.Context, included []ComparedPatient) ([]LeftOut, error)
 		}
 		reason := "no diagnostic overnight study"
 		for _, s := range p.Studies {
-			if s.StudyType != "diagnostic" {
-				continue
-			}
-			if s.ResearchConsent {
+			if s.StudyType == "diagnostic" {
 				reason = "not analysed yet"
 				break
 			}
-			reason = "no research consent"
 		}
 		out = append(out, LeftOut{PatientID: p.ID, Code: p.Code, Reason: reason})
 	}

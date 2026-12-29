@@ -18,7 +18,7 @@ type Permission struct {
 func Permissions(ctx context.Context) []Permission {
 	analysis := db.NewJSON(json.RawMessage(`{}`))
 	private := &Study{Analysis: &analysis}
-	released := &Study{Analysis: &analysis, ResearchConsent: true, DeidentifiedPath: new("released.edf")}
+	released := &Study{Analysis: &analysis, DeidentifiedPath: new("released.edf")}
 
 	out := []Permission{}
 	for _, p := range []struct {
@@ -33,7 +33,6 @@ func Permissions(ctx context.Context) []Permission {
 		{"Correct sleep stages and events", EditScoring(private)},
 		{"Enter measurements, questionnaires, naps and blood results", EditStudy(private)},
 		{"Upload and open scanned forms", HandleAttachments(private)},
-		{"Record or withdraw research consent", RecordConsent(private)},
 		{"De-identify recordings for release", DeidentifyStudy(private)},
 		{"Manage users and roles", ManageUsers()},
 		{"Read the audit log", ViewAuditLog()},

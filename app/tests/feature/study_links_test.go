@@ -17,9 +17,9 @@ func TestMSLTStudyLinksToTheSamePatientsOvernightStudy(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	overnight := study(t, client, true, true)
-	mslt := study(t, client, true, false)
-	other := study(t, client, false, false)
+	overnight := study(t, client, true)
+	mslt := study(t, client, false)
+	other := study(t, client, false)
 	analysis := db.NewJSON(json.RawMessage(microScored))
 	for s, values := range map[*models.Study]db.Values{
 		&overnight: {"analysis": analysis},

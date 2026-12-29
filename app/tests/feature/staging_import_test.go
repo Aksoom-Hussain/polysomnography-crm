@@ -30,7 +30,7 @@ func TestCliniciansImportManualStaging(t *testing.T) {
 	client := tests.New(t)
 	queued := queuetest.New(client)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 	if err := model.Update(client.Context(), &s, db.Values{"analysis": db.NewJSON(json.RawMessage(scored))}); err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestStagingImportIsValidatedAndRestricted(t *testing.T) {
 	queuetest.New(client)
 	clinician := userWithRole(t, client, models.Clinician)
 	researcher := userWithRole(t, client, models.Researcher)
-	s := study(t, client, true, true)
+	s := study(t, client, true)
 	night := strings.Repeat("N2\n", 120)
 
 	importStaging(client, &clinician, s, night).AssertForbidden() // nothing to stage before an analysis
@@ -109,7 +109,7 @@ func TestCliniciansImportEventListsWithStaging(t *testing.T) {
 	client := tests.New(t)
 	queuetest.New(client)
 	clinician := userWithRole(t, client, models.Clinician)
-	s := study(t, client, false, false)
+	s := study(t, client, false)
 	if err := model.Update(client.Context(), &s, db.Values{"analysis": db.NewJSON(json.RawMessage(scored))}); err != nil {
 		t.Fatal(err)
 	}

@@ -26,7 +26,6 @@ type Study struct {
 	DeidentifiedPath   *string                   `json:"-"`
 	DeidentifiedSha256 *string                   `json:"deidentified_sha256"`
 	DeidentifiedAt     *time.Time                `json:"deidentified_at"`
-	ResearchConsent    bool                      `json:"research_consent"`
 	DurationSeconds    float64                   `json:"duration_seconds"`
 	Signals            db.JSON[[]edf.Signal]     `json:"signals"`
 	AnalysisStatus     *string                   `json:"analysis_status"`
@@ -179,7 +178,7 @@ func (s *Study) Summary() *Summary {
 }
 
 func (s *Study) IsResearchReady() bool {
-	return s.ResearchConsent && s.DeidentifiedPath != nil
+	return s.DeidentifiedPath != nil
 }
 
 // FileFor picks the recording a user may read: researchers only ever get the de-identified copy...
@@ -198,12 +197,6 @@ func ViewStudy(study *Study) auth.Ability[User] {
 		}
 
 		return auth.DenyAsNotFound()
-	}
-}
-
-func RecordConsent(study *Study) auth.Ability[User] {
-	return func(_ context.Context, user *User) error {
-		return auth.Allow(user.SeesIdentity())
 	}
 }
 
@@ -229,13 +222,13 @@ func AnalyzeStudy(study *Study) auth.Ability[User] {
 
 func ExportStudy(study *Study) auth.Ability[User] {
 	return func(_ context.Context, user *User) error {
-		if study.DeidentifiedPath == nil {
+		if study.IsResearchReady() {
+			return nil
+		}
+		if user.SeesIdentity() {
 			return auth.Deny("This study has not been de-identified yet.")
 		}
-		if !user.SeesIdentity() && !study.IsResearchReady() {
-			return auth.DenyAsNotFound()
-		}
 
-		return nil
+		return auth.DenyAsNotFound()
 	}
 }

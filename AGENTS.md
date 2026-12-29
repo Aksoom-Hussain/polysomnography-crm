@@ -52,7 +52,7 @@ Open or merge a pull request only when asked.
 
 ## Rules that must not break
 
-- **Patient privacy**: identity (name, code, birthdate, sex, recording date, file name) stays encrypted and only reaches admin/clinician. Researchers get 404 for studies that are not consented and de-identified. Raw recordings are never downloadable. Log reads and changes with `actions.Audit`.
+- **Patient privacy**: identity (name, code, birthdate, sex, recording date, file name) stays encrypted and only reaches admin/clinician. Researchers get 404 for studies that are not de-identified. Raw recordings are never downloadable. Log reads and changes with `actions.Audit`.
 - **Never commit** `*.edf` recordings, uploaded scans, `.env`, or the AASM manual PDF.
 - **Licences**: ESS and FSS are paper-only. Store item scores entered from paper; never show question wording on screen.
 - **Analysis results**: changing `analyze.py` changes stored numbers only after a re-run; say so when reporting.

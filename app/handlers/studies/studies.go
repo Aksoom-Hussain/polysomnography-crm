@@ -49,7 +49,7 @@ func Index(r *web.Request) *web.Response {
 
 	query := model.Query[models.Study]().OrderByDesc("id")
 	if !user.SeesIdentity() {
-		query = query.WhereEq("research_consent", true).WhereNotNull("deidentified_path")
+		query = query.WhereNotNull("deidentified_path")
 	}
 
 	found, err := query.Get(r)
@@ -130,7 +130,6 @@ func Show(r *web.Request) *web.Response {
 		"study":         study,
 		"deidentified":  study.DeidentifiedPath != nil,
 		"canDeidentify": user.Role == models.Admin,
-		"canConsent":    user.SeesIdentity(),
 		"viewingSource": user.SeesIdentity(),
 		"canAnalyze":    user.SeesIdentity(),
 		"analysis":      study.AnalysisJSON(),

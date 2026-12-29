@@ -22,7 +22,7 @@ func TestComparisonRunsTheProtocolTestsAfterThePage(t *testing.T) {
 	client := tests.New(t)
 	clinician := userWithRole(t, client, models.Clinician)
 	for i, ahi := range []float64{6, 8, 10, 40, 50, 60} {
-		s := study(t, client, true, true)
+		s := study(t, client, true)
 		analysis := fmt.Sprintf(`{"stats":{"TST":%v},"respiratory":{"ahi":%v,"severity":%q}}`, 300+i, ahi, []string{"mild", "severe"}[i/3])
 		if err := model.Update(client.Context(), &s, db.Values{
 			"subject_code": fmt.Sprintf("PSG-T%d", i), "patient_code": crypt.NewEncrypted(fmt.Sprintf("T%d", i)),

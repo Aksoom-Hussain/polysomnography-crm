@@ -26,7 +26,7 @@ type Dashboard struct {
 	Released   int            `json:"released"`
 	StudyTypes map[string]int `json:"study_types"`
 
-	// Cohort is the comparison page's: one consented, analysed diagnostic night per patient.
+	// Cohort is the comparison page's: one analysed diagnostic night per patient.
 	Cohort      int     `json:"cohort"`
 	Phenotypes  []Group `json:"phenotypes"`
 	GroupTarget int     `json:"group_target"`
@@ -57,7 +57,7 @@ type AttentionItem struct {
 func BuildDashboard(ctx context.Context, user *models.User) (*Dashboard, error) {
 	query := model.Query[models.Study]().OrderByDesc("id")
 	if !user.SeesIdentity() {
-		query = query.WhereEq("research_consent", true).WhereNotNull("deidentified_path")
+		query = query.WhereNotNull("deidentified_path")
 	}
 	studies, err := query.Get(ctx)
 	if err != nil {
@@ -146,13 +146,8 @@ func openTasks(s *models.Study) []string {
 	if s.IsNapStudy() && s.OvernightStudyID == nil {
 		out = append(out, "Not linked to an overnight study")
 	}
-	if !s.IsNapStudy() {
-		switch {
-		case !s.ResearchConsent:
-			out = append(out, "No research consent")
-		case s.DeidentifiedPath == nil:
-			out = append(out, "Waiting for de-identification")
-		}
+	if !s.IsNapStudy() && s.DeidentifiedPath == nil {
+		out = append(out, "Waiting for de-identification")
 	}
 
 	return out
@@ -173,12 +168,11 @@ func completeness(nights []Subject, user *models.User) []Group {
 		{"ess", "Epworth (ESS)", has("ess")},
 		{"fss", "Fatigue (FSS)", has("fss")},
 		{"blood", "Blood results", hasBlood},
-		{"consent", "Research consent", func(s *Subject) bool { return s.Study.ResearchConsent }},
 		{"deidentified", "De-identified", func(s *Subject) bool { return s.Study.DeidentifiedPath != nil }},
 	}
 	if !user.SeesIdentity() {
-		// Every study a researcher sees is consented and de-identified already.
-		steps = steps[:len(steps)-2]
+		// Every study a researcher sees is de-identified already.
+		steps = steps[:len(steps)-1]
 	}
 
 	out := make([]Group, len(steps))

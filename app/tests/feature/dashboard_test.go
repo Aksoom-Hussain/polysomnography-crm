@@ -23,14 +23,14 @@ func TestDashboardCountsStudiesAndListsOpenWork(t *testing.T) {
 	}
 
 	// All three are the same person, so they are one patient and one row in the completeness list.
-	night := study(t, client, true, false)
+	night := study(t, client, false)
 	update(night, db.Values{
 		"analysis":        db.NewJSON(json.RawMessage(`{"respiratory":{"ahi":20,"severity":"moderate"}}`)),
 		"analysis_status": "done", "height_cm": 170.0, "weight_kg": 70.0,
 	})
-	failed := study(t, client, false, false)
+	failed := study(t, client, false)
 	update(failed, db.Values{"analysis_status": "failed", "study_type": "titration"})
-	nap := study(t, client, false, true)
+	nap := study(t, client, true)
 	update(nap, db.Values{"analysis_status": "queued", "study_type": "mslt"})
 
 	res := client.ActingAs(&clinician).Get("/dashboard").AssertOK().
@@ -39,7 +39,7 @@ func TestDashboardCountsStudiesAndListsOpenWork(t *testing.T) {
 		AssertProp("dashboard.overnight", 2).
 		AssertProp("dashboard.analysed", 1).
 		AssertProp("dashboard.pending", 1).
-		AssertProp("dashboard.released", 0).
+		AssertProp("dashboard.released", 1).
 		AssertProp("dashboard.study_types.mslt", 1).
 		AssertProp("dashboard.cohort", 1).
 		AssertProp("dashboard.severity.2.n", 1).
@@ -48,8 +48,8 @@ func TestDashboardCountsStudiesAndListsOpenWork(t *testing.T) {
 		AssertProp("dashboard.completeness.0.n", 1).
 		AssertProp("dashboard.completeness.1.n", 0).
 		AssertProp("dashboard.completeness.2.n", 1).
-		AssertProp("dashboard.completeness.7.n", 1).
-		AssertProp("dashboard.completeness.8.n", 0).
+		AssertProp("dashboard.completeness.7.n", 0).
+		AssertPropMissing("dashboard.completeness.8").
 		AssertProp("dashboard.attention_total", 3).
 		AssertProp("dashboard.attention.0.study_id", failed.ID).
 		AssertProp("dashboard.attention.0.reasons.0", "Analysis failed").
@@ -65,9 +65,8 @@ func TestDashboardShowsEachRoleOnlyItsOwn(t *testing.T) {
 	client := tests.New(t)
 	researcher := userWithRole(t, client, models.Researcher)
 	admin := userWithRole(t, client, models.Admin)
-	ready := study(t, client, true, true)
-	study(t, client, false, true)
-	study(t, client, true, false)
+	ready := study(t, client, true)
+	study(t, client, false)
 
 	client.ActingAs(&researcher).Get("/dashboard").
 		AssertProp("dashboard.recordings", 1).
@@ -78,6 +77,6 @@ func TestDashboardShowsEachRoleOnlyItsOwn(t *testing.T) {
 		AssertPropMissing("activity")
 
 	client.ActingAs(&admin).Get("/audit").AssertOK()
-	client.ActingAs(&admin).Get("/dashboard").AssertProp("dashboard.recordings", 3)
+	client.ActingAs(&admin).Get("/dashboard").AssertProp("dashboard.recordings", 2)
 	client.NewBrowser().Get("/dashboard").AssertRedirectToRoute("login")
 }

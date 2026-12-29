@@ -18,7 +18,6 @@ type row struct {
 	Recordings int      `json:"recordings"`
 	StudyTypes []string `json:"study_types"`
 	Analysed   int      `json:"analysed"`
-	Consented  int      `json:"consented"`
 }
 
 func Index(r *web.Request) *web.Response {
@@ -40,9 +39,6 @@ func Index(r *web.Request) *web.Response {
 			out.StudyTypes = append(out.StudyTypes, s.StudyType)
 			if s.Analysis != nil {
 				out.Analysed++
-			}
-			if s.ResearchConsent {
-				out.Consented++
 			}
 		}
 		if user.SeesIdentity() {
