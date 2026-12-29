@@ -68,5 +68,6 @@ cd app
 go test ./...
 analysis/.venv/bin/python analysis/test_analyze.py
 analysis/.venv/bin/python analysis/test_group_tests.py
+analysis/.venv/bin/python analysis/test_domino_to_edf.py
 npm run types:check && npm run check
 ```
